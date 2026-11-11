@@ -1,0 +1,2467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BeatChord Android Design Prototype — Phase 1</title>
+<style>
+  :root {
+    --bg-color: #000000;
+    --surface-color: #0D0D0F;
+    --card-color: #1C1C1E;
+    --card-active: #2C2C2E;
+    --outline-color: #2C2C2E;
+    --text-primary: #FFFFFF;
+    --text-secondary: #8E8E93;
+    --text-tertiary: #636366;
+    --accent-red: #FA2D48;
+    --accent-blue: #0A84FF;
+    --accent-green: #30D158;
+    --phone-w: 390px;
+    --phone-h: 844px;
+    --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background: #08080A;
+    color: var(--text-primary);
+    font-family: var(--font-stack);
+    display: flex;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Desktop Companion Sidebar */
+  #companion-panel {
+    width: 440px;
+    background: #111114;
+    border-right: 1px solid var(--outline-color);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  .brand-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(250, 45, 72, 0.12);
+    border: 1px solid rgba(250, 45, 72, 0.3);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent-red);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+  }
+
+  h1.panel-title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+
+  p.panel-subtitle {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+    margin-bottom: 20px;
+  }
+
+  .nav-group-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin: 16px 0 8px 0;
+  }
+
+  .screen-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 10px 14px;
+    margin-bottom: 6px;
+    background: #18181C;
+    border: 1px solid #242428;
+    border-radius: 10px;
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+  }
+
+  .screen-btn:hover {
+    background: #222228;
+    border-color: #383840;
+  }
+
+  .screen-btn.active {
+    background: var(--text-primary);
+    color: #000;
+    border-color: var(--text-primary);
+  }
+
+  .screen-btn .tag {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.1);
+    color: inherit;
+    font-weight: 700;
+  }
+
+  .screen-btn.active .tag {
+    background: rgba(0,0,0,0.15);
+  }
+
+  .checklist-card {
+    background: #16161A;
+    border: 1px solid #28282E;
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 14px;
+    font-size: 12px;
+  }
+
+  .checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 10px;
+    line-height: 1.35;
+  }
+
+  .checklist-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .check-icon {
+    color: var(--accent-green);
+    font-size: 13px;
+    font-weight: bold;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* Main Workspace / Phone Stage */
+  #stage {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+    position: relative;
+    background: radial-gradient(circle at 50% 30%, #15151B 0%, #060608 100%);
+  }
+
+  .stage-header {
+    margin-bottom: 16px;
+    text-align: center;
+  }
+
+  .stage-screen-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .stage-screen-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+
+  /* Phone Frame (390 x 844) */
+  #phone {
+    width: var(--phone-w);
+    height: var(--phone-h);
+    background: var(--bg-color);
+    border-radius: 48px;
+    border: 10px solid #222226;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.8), 0 0 0 2px #383840;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top Notch & Status Bar */
+  .status-bar {
+    height: 44px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 24px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #FFF;
+    z-index: 100;
+    position: relative;
+    background: transparent;
+  }
+
+  .status-time {
+    letter-spacing: -0.2px;
+  }
+
+  .status-icons {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .notch-pill {
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 106px;
+    height: 26px;
+    background: #000;
+    border-radius: 16px;
+    z-index: 101;
+  }
+
+  /* Screen View Container */
+  .screen-viewport {
+    flex-grow: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 96px; /* space for miniplayer + bottom bar */
+  }
+
+  .screen-viewport::-webkit-scrollbar {
+    width: 0px;
+    background: transparent;
+  }
+
+  /* Top App Bar */
+  .top-bar {
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(20px);
+  }
+
+  .top-bar-title {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+  }
+
+  .top-bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .icon-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    border-radius: 50%;
+    transition: background 0.15s;
+  }
+
+  .icon-btn:hover {
+    background: rgba(255,255,255,0.1);
+  }
+
+  .icon-btn svg {
+    width: 22px;
+    height: 22px;
+    fill: currentColor;
+  }
+
+  /* Shelf Sections */
+  .shelf {
+    padding: 14px 16px;
+  }
+
+  .shelf-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    cursor: pointer;
+  }
+
+  .shelf-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .shelf-subtitle {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .shelf-arrow {
+    color: var(--text-secondary);
+    font-size: 14px;
+  }
+
+  .shelf-row {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+
+  .shelf-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .music-card {
+    width: 124px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .music-art {
+    width: 124px;
+    height: 124px;
+    background: #18181C;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .music-art.round {
+    border-radius: 50%;
+  }
+
+  .music-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .card-label {
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Song Row */
+  .song-row {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    gap: 12px;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: background 0.15s;
+  }
+
+  .song-row:hover {
+    background: rgba(255,255,255,0.04);
+  }
+
+  .song-row-idx {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    width: 20px;
+    text-align: center;
+  }
+
+  .song-row-thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    background: #18181C;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .song-row-info {
+    flex-grow: 1;
+    overflow: hidden;
+  }
+
+  .song-row-title {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .song-row-sub {
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+
+  .song-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* Filter / Sort Chips */
+  .chips-row {
+    display: flex;
+    gap: 8px;
+    padding: 4px 16px 12px 16px;
+    overflow-x: auto;
+    align-items: center;
+  }
+
+  .chips-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chip {
+    padding: 6px 14px;
+    border-radius: 18px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #1C1C1E;
+    color: var(--text-secondary);
+    border: 1px solid #28282E;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+
+  .chip.active {
+    background: var(--text-primary);
+    color: #000;
+    border-color: var(--text-primary);
+  }
+
+  /* Action Buttons (Play All & Shuffle) */
+  .actions-duo {
+    display: flex;
+    gap: 10px;
+    padding: 6px 16px 12px 16px;
+  }
+
+  .btn-action-primary {
+    flex: 1;
+    background: var(--text-primary);
+    color: #000;
+    border: none;
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .btn-action-outlined {
+    flex: 1;
+    background: rgba(255,255,255,0.06);
+    color: var(--text-primary);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  /* Floating MiniPlayer */
+  .miniplayer {
+    position: absolute;
+    bottom: 58px;
+    left: 8px;
+    right: 8px;
+    height: 52px;
+    background: rgba(28, 28, 30, 0.92);
+    backdrop-filter: blur(25px);
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.12);
+    display: flex;
+    align-items: center;
+    padding: 0 10px 0 6px;
+    gap: 10px;
+    cursor: pointer;
+    z-index: 60;
+  }
+
+  .miniplayer-thumb {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #000;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .miniplayer-info {
+    flex-grow: 1;
+    overflow: hidden;
+  }
+
+  .miniplayer-title {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .miniplayer-artist {
+    font-size: 11px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Bottom Navigation Bar */
+  .nav-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: rgba(13, 13, 15, 0.95);
+    backdrop-filter: blur(25px);
+    border-top: 0.5px solid rgba(255,255,255,0.12);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    z-index: 70;
+  }
+
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    color: var(--text-secondary);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 10px;
+    font-weight: 600;
+    transition: color 0.15s;
+  }
+
+  .nav-item.active {
+    color: var(--text-primary);
+  }
+
+  .nav-item svg {
+    width: 22px;
+    height: 22px;
+    fill: currentColor;
+  }
+
+  /* Bottom Sheets & Dialog Modals */
+  .modal-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(12px);
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .bottom-sheet {
+    background: #18181C;
+    border-radius: 24px 24px 0 0;
+    border-top: 1px solid rgba(255,255,255,0.15);
+    padding: 16px 20px 32px 20px;
+    max-height: 85%;
+    overflow-y: auto;
+    transform: translateY(100%);
+    transition: transform 0.25s cubic-bezier(0.1, 0.9, 0.2, 1);
+  }
+
+  .modal-overlay.open .bottom-sheet {
+    transform: translateY(0);
+  }
+
+  .sheet-handle {
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.25);
+    margin: 0 auto 16px auto;
+  }
+
+  .sheet-header-title {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .sheet-header-sub {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+  }
+
+  .sheet-action-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 6px;
+    cursor: pointer;
+    border-radius: 8px;
+  }
+
+  .sheet-action-item:hover {
+    background: rgba(255,255,255,0.06);
+  }
+
+  .sheet-action-item.danger {
+    color: var(--accent-red);
+  }
+
+  .sheet-action-label {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .dialog-box {
+    background: #202024;
+    border-radius: 20px;
+    border: 1px solid #33333A;
+    padding: 22px;
+    margin: auto 24px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+  }
+
+  .dialog-title {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .dialog-msg {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+    margin-bottom: 20px;
+  }
+
+  .dialog-input {
+    width: 100%;
+    background: #141416;
+    border: 1px solid #303036;
+    border-radius: 10px;
+    color: #FFF;
+    padding: 10px 14px;
+    font-size: 14px;
+    margin-bottom: 12px;
+    outline: none;
+  }
+
+  .dialog-input:focus {
+    border-color: var(--accent-blue);
+  }
+
+  .dialog-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .dialog-btn {
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+  }
+
+  .dialog-btn.cancel {
+    background: transparent;
+    color: var(--text-secondary);
+  }
+
+  .dialog-btn.confirm {
+    background: var(--text-primary);
+    color: #000;
+  }
+
+  .dialog-btn.danger {
+    background: var(--accent-red);
+    color: #FFF;
+  }
+
+  /* Settings Page Styles */
+  .settings-group {
+    background: #141418;
+    border-radius: 16px;
+    margin: 0 16px 16px 16px;
+    overflow: hidden;
+    border: 1px solid #222228;
+  }
+
+  .settings-group-header {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 16px 20px 6px 20px;
+  }
+
+  .settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid #1E1E24;
+    cursor: pointer;
+  }
+
+  .settings-row:last-child {
+    border-bottom: none;
+  }
+
+  .settings-row-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-grow: 1;
+    overflow: hidden;
+  }
+
+  .settings-icon {
+    width: 20px;
+    height: 20px;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+
+  .settings-title {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .settings-subtitle {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .switch {
+    width: 44px;
+    height: 26px;
+    background: #33333A;
+    border-radius: 13px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+
+  .switch.checked {
+    background: var(--accent-green);
+  }
+
+  .switch-thumb {
+    width: 22px;
+    height: 22px;
+    background: #FFF;
+    border-radius: 50%;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.2s;
+  }
+
+  .switch.checked .switch-thumb {
+    transform: translateX(18px);
+  }
+
+  /* Now Playing Screen Full View */
+  .now-playing-container {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 20px 24px 20px;
+    position: relative;
+    background: linear-gradient(180deg, #1C1528 0%, #08080C 100%);
+  }
+
+  .np-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .np-artwork {
+    width: 100%;
+    aspect-ratio: 1/1;
+    border-radius: 18px;
+    background: #201D2B;
+    overflow: hidden;
+    margin-bottom: 24px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .np-artwork img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .np-title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+    margin-bottom: 6px;
+  }
+
+  .np-artist-album {
+    font-size: 15px;
+    color: rgba(255,255,255,0.7);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+
+  .np-link {
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+
+  .np-link:hover {
+    color: #FFF;
+    text-decoration: underline;
+  }
+
+  .np-progress-bar {
+    width: 100%;
+    height: 4px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 2px;
+    margin: 24px 0 8px 0;
+    position: relative;
+    cursor: pointer;
+  }
+
+  .np-progress-fill {
+    width: 42%;
+    height: 100%;
+    background: #FFF;
+    border-radius: 2px;
+  }
+
+  .np-times {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .np-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 12px;
+  }
+
+  .np-play-btn {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #FFF;
+    color: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: none;
+  }
+
+  .heart-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .heart-btn svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .heart-btn.liked svg {
+    fill: var(--accent-red) !important;
+  }
+
+  /* Toast Notification */
+  .toast {
+    position: absolute;
+    top: 50px;
+    left: 20px;
+    right: 20px;
+    background: #25252A;
+    border: 1px solid #383842;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #FFF;
+    z-index: 120;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+    transform: translateY(-80px);
+    transition: transform 0.25s cubic-bezier(0.1, 0.9, 0.2, 1);
+  }
+
+  .toast.show {
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<!-- Left: Companion Panel & Issue Checklist -->
+<aside id="companion-panel">
+  <div class="brand-badge">Phase 1 Design Review</div>
+  <h1 class="panel-title">BeatChord Android Architecture & UI Prototype</h1>
+  <p class="panel-subtitle">
+    Interactive Figma-grade mockups for all 14 requested Android issues. Click screens below or click directly inside the phone.
+  </p>
+
+  <div class="nav-group-title">Screens & Features</div>
+  <button class="screen-btn active" onclick="switchScreen('home')">
+    <span>1. Home (Tappable Shelves & Settings)</span>
+    <span class="tag">#1, #4</span>
+  </button>
+  <button class="screen-btn" onclick="switchScreen('albums')">
+    <span>2. Full Albums View</span>
+    <span class="tag">#4</span>
+  </button>
+  <button class="screen-btn" onclick="switchScreen('artists')">
+    <span>3. Full Artists View</span>
+    <span class="tag">#4</span>
+  </button>
+  <button class="screen-btn" onclick="switchScreen('quickpicks')">
+    <span>4. Full Quick Picks View</span>
+    <span class="tag">#4</span>
+  </button>
+  <button class="screen-btn" onclick="switchScreen('all_songs')">
+    <span>5. Library > All Songs</span>
+    <span class="tag">#5</span>
+  </button>
+  <button class="screen-btn" onclick="switchScreen('most_played')">
+    <span>6. Library > Most Played (No Gap)</span>
+    <span class="tag">#6</span>
+  </button>
+  <button class="screen-btn" onclick="switchScreen('recently_played')">
+    <span>7. Library > Recently Played</span>
+    <span class="tag">#7</span>
+  </button>
+  <button class="screen-btn" onclick="switchScreen('recently_added')">
+    <span>8. Library > Recently Added</span>
+    <span class="tag">#8</span>
+  </button>
+  <button class="screen-btn" onclick="switchScreen('never_played')">
+    <span>9. Library > Never Played</span>
+    <span class="tag">#9</span>
+  </button>
+  <button class="screen-btn" onclick="switchScreen('search')">
+    <span>10. Search (Local Catalog Only)</span>
+    <span class="tag">#2</span>
+  </button>
+  <button class="screen-btn" onclick="switchScreen('settings')">
+    <span>11. Settings (Full Port & Offline)</span>
+    <span class="tag">#1</span>
+  </button>
+  <button class="screen-btn" onclick="switchScreen('now_playing')">
+    <span>12. Now Playing (Artist · Album)</span>
+    <span class="tag">#3, #10</span>
+  </button>
+  <button class="screen-btn" onclick="switchScreen('artist_detail')">
+    <span>13. Artist Detail Screen</span>
+    <span class="tag">#10</span>
+  </button>
+  <button class="screen-btn" onclick="switchScreen('album_detail')">
+    <span>14. Album Detail Screen</span>
+    <span class="tag">#10</span>
+  </button>
+  <button class="screen-btn" onclick="openMenuSheet()">
+    <span>15. Song Actions Menu</span>
+    <span class="tag">#11, #12, #13, #14</span>
+  </button>
+
+  <div class="nav-group-title">Issue Verification Checklist</div>
+  <div class="checklist-card">
+    <div class="checklist-item">
+      <span class="check-icon">✓</span>
+      <div><strong>Issue 1 (Settings):</strong> Settings button added to TopAppBar on Home/Library; full offline settings port (playback, crossfade, EQ, lyrics, storage, appearance, Replay genre opt-in).</div>
+    </div>
+    <div class="checklist-item">
+      <span class="check-icon">✓</span>
+      <div><strong>Issue 2 (Local Search):</strong> Removed "Search millions of songs on YouTube Music". Searches local Songs, Artists, Albums, and Playlists.</div>
+    </div>
+    <div class="checklist-item">
+      <span class="check-icon">✓</span>
+      <div><strong>Issue 3 (Heart/Favorite):</strong> Unifies in-app heart with PlaybackService notification & widget via reactive LocalPlaylistStore state subscription.</div>
+    </div>
+    <div class="checklist-item">
+      <span class="check-icon">✓</span>
+      <div><strong>Issue 4 (Home Shelves):</strong> Recently Added, Artists, Albums, and Quick Picks titles & chevrons navigate directly to their full collection destinations.</div>
+    </div>
+    <div class="checklist-item">
+      <span class="check-icon">✓</span>
+      <div><strong>Issue 5 (All Songs Sort):</strong> Removed redundant top-right sort menu. Replaced with single aligned sort chip row where "Date Added" fits on one line.</div>
+    </div>
+    <div class="checklist-item">
+      <span class="check-icon">✓</span>
+      <div><strong>Issue 6 (Most Played):</strong> Removed top-right sort icon. Eliminated huge empty black gap between filter chips and first song.</div>
+    </div>
+    <div class="checklist-item">
+      <span class="check-icon">✓</span>
+      <div><strong>Issues 7, 8, 9 (Recent & Never Played):</strong> Removed obsolete top-right sort control across Recently Played, Recently Added, and Never Played.</div>
+    </div>
+    <div class="checklist-item">
+      <span class="check-icon">✓</span>
+      <div><strong>Issue 10 (Now Playing Metadata):</strong> Displays "Title" then "Artist · Album". Tapping Artist opens artist's songs; tapping Album opens album's songs.</div>
+    </div>
+    <div class="checklist-item">
+      <span class="check-icon">✓</span>
+      <div><strong>Issue 11 (Delete Track):</strong> Scoped Storage integration (API 30+ MediaStore.createDeleteRequest / API 29 RecoverableSecurityException) + queue/playlist cleanup.</div>
+    </div>
+    <div class="checklist-item">
+      <span class="check-icon">✓</span>
+      <div><strong>Issue 12 (Edit Tags):</strong> Fixes FileTagEditor with Scoped Storage write permission request, preserving artwork/lyrics, triggering rescan.</div>
+    </div>
+    <div class="checklist-item">
+      <span class="check-icon">✓</span>
+      <div><strong>Issue 13 (Move Track):</strong> Scoped Storage folder relocation updating MediaStore RELATIVE_PATH or copying + updating URI identity across playlists & stats.</div>
+    </div>
+    <div class="checklist-item">
+      <span class="check-icon">✓</span>
+      <div><strong>Issue 14 (Sleep Timer):</strong> Presets retained + added "Custom..." option with hours & minutes validation and live countdown display.</div>
+    </div>
+  </div>
+</aside>
+
+<!-- Right: Phone Prototype Stage -->
+<main id="stage">
+  <div class="stage-header">
+    <div class="stage-screen-name" id="stage-title">Home Screen</div>
+    <div class="stage-screen-desc" id="stage-desc">Tap shelves, miniplayer, or the Settings gear to interact.</div>
+  </div>
+
+  <div id="phone">
+    <!-- Notch / Dynamic Island -->
+    <div class="notch-pill"></div>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span class="status-time">9:41</span>
+      <div class="status-icons">
+        <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor">
+          <path d="M1 9h2V7H1v2zm3 0h2V5H4v4zm3 0h2V3H7v6zm3 0h2V1h-2v8z"/>
+        </svg>
+        <svg width="14" height="11" viewBox="0 0 14 11" fill="currentColor">
+          <path d="M7 2.5C4.8 2.5 2.8 3.4 1.4 4.8L0 3.4C1.8 1.6 4.3 0.5 7 0.5s5.2 1.1 7 2.9l-1.4 1.4C11.2 3.4 9.2 2.5 7 2.5zm0 4c-1.4 0-2.6.6-3.5 1.5L2.1 6.6C3.3 5.3 5.1 4.5 7 4.5s3.7.8 4.9 2.1l-1.4 1.4C9.6 7.1 8.4 6.5 7 6.5zm0 4c-.8 0-1.5-.7-1.5-1.5S6.2 7.5 7 7.5s1.5.7 1.5 1.5-.7 1.5-1.5 1.5z"/>
+        </svg>
+        <svg width="20" height="10" viewBox="0 0 20 10" fill="currentColor">
+          <rect x="0.5" y="0.5" width="16" height="9" rx="2.5" fill="none" stroke="currentColor"/>
+          <rect x="2" y="2" width="11" height="6" rx="1.5"/>
+          <path d="M18 3.5v3a1 1 0 0 0 1-1v-1a1 1 0 0 0-1-1z"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Toast Notification Overlay -->
+    <div id="toast-pill" class="toast">
+      <svg width="16" height="16" fill="var(--accent-green)" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+      <span id="toast-text">Action completed</span>
+    </div>
+
+    <!-- Dynamic Screen Content -->
+    <div class="screen-viewport" id="screen-container">
+      <!-- Injected by JavaScript -->
+    </div>
+
+    <!-- Persistent Floating MiniPlayer (Tap to expand Now Playing) -->
+    <div class="miniplayer" id="miniplayer" onclick="switchScreen('now_playing')">
+      <div class="miniplayer-thumb">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="#2C2C2E">
+          <rect width="40" height="40" fill="#2C2C2E"/>
+          <path d="M20 12v11.55A3.97 3.97 0 0 0 17 22a4 4 0 1 0 4 4V16h4v-4h-5z" fill="#FFF"/>
+        </svg>
+      </div>
+      <div class="miniplayer-info">
+        <div class="miniplayer-title" id="mp-title">Midnight Resonance</div>
+        <div class="miniplayer-artist" id="mp-artist">Aethelgard · Horizons</div>
+      </div>
+      <button class="heart-btn" id="mp-heart" onclick="event.stopPropagation(); toggleHeart()">
+        <svg viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      </button>
+      <button class="icon-btn" onclick="event.stopPropagation(); togglePlayback(this)">
+        <svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+      </button>
+    </div>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="nav-bar">
+      <button class="nav-item active" id="tab-home" onclick="switchScreen('home')">
+        <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span>Listen Now</span>
+      </button>
+      <button class="nav-item" id="tab-playlists" onclick="switchScreen('playlists')">
+        <svg viewBox="0 0 24 24"><path d="M4 10h12v2H4zm0-4h12v2H4zm0 8h8v2H4zm10 0v6l5-3z"/></svg>
+        <span>Playlists</span>
+      </button>
+      <button class="nav-item" id="tab-library" onclick="switchScreen('all_songs')">
+        <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z"/></svg>
+        <span>Library</span>
+      </button>
+      <button class="nav-item" id="tab-search" onclick="switchScreen('search')">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <span>Search</span>
+      </button>
+    </nav>
+
+    <!-- Modal Overlays for Track Actions & Dialogs -->
+    <div id="modal-container" class="modal-overlay" onclick="closeModal()">
+      <!-- Injected modal content -->
+    </div>
+  </div>
+</main>
+
+<script>
+  // App State Simulation
+  const state = {
+    currentScreen: 'home',
+    isLiked: false,
+    isPlaying: true,
+    allSongsSort: 'TITLE',
+    mostPlayedPeriod: 'ALL_TIME',
+    recentPeriod: 'MONTH',
+    searchQuery: '',
+    sleepTimerDeadline: null,
+    mockSongs: [
+      { id: '1', title: 'Midnight Resonance', artist: 'Aethelgard', album: 'Horizons', duration: '3:45', plays: 48, added: '2h ago' },
+      { id: '2', title: 'Solar Flares', artist: 'Kavinsky & Daft Punk', album: 'Outrun Evolution', duration: '4:12', plays: 35, added: 'Yesterday' },
+      { id: '3', title: 'Echoes in the Rain', artist: 'Enya', album: 'Dark Sky Island', duration: '3:39', plays: 29, added: '3 days ago' },
+      { id: '4', title: 'Stargazer Odyssey', artist: 'Celeste', album: 'Nebula Sounds', duration: '5:02', plays: 18, added: 'Last week' },
+      { id: '5', title: 'Untouched Reverie', artist: 'Hammock', album: 'Silencia', duration: '4:44', plays: 0, added: '2 weeks ago' },
+      { id: '6', title: 'Neon Highway', artist: 'Lorn', album: 'Remnant', duration: '3:15', plays: 0, added: 'Last month' }
+    ],
+    mockArtists: [
+      { name: 'Aethelgard', tracks: 14 },
+      { name: 'Kavinsky & Daft Punk', tracks: 8 },
+      { name: 'Enya', tracks: 22 },
+      { name: 'Celeste', tracks: 6 },
+      { name: 'Hammock', tracks: 19 },
+      { name: 'Lorn', tracks: 11 }
+    ],
+    mockAlbums: [
+      { title: 'Horizons', artist: 'Aethelgard', tracks: 12 },
+      { title: 'Outrun Evolution', artist: 'Kavinsky & Daft Punk', tracks: 10 },
+      { title: 'Dark Sky Island', artist: 'Enya', tracks: 14 },
+      { title: 'Nebula Sounds', artist: 'Celeste', tracks: 8 },
+      { title: 'Silencia', artist: 'Hammock', tracks: 11 },
+      { title: 'Remnant', artist: 'Lorn', tracks: 9 }
+    ]
+  };
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast-pill');
+    document.getElementById('toast-text').innerText = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2500);
+  }
+
+  function toggleHeart() {
+    state.isLiked = !state.isLiked;
+    const heartBtn = document.getElementById('mp-heart');
+    const npHeart = document.getElementById('np-heart-btn');
+    if (state.isLiked) {
+      heartBtn.classList.add('liked');
+      if (npHeart) npHeart.classList.add('liked');
+      showToast('Added to Favorites (Synced with Notification)');
+    } else {
+      heartBtn.classList.remove('liked');
+      if (npHeart) npHeart.classList.remove('liked');
+      showToast('Removed from Favorites (Synced with Notification)');
+    }
+  }
+
+  function togglePlayback(btn) {
+    state.isPlaying = !state.isPlaying;
+    const playSvg = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+    const pauseSvg = '<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+    btn.innerHTML = state.isPlaying ? pauseSvg : playSvg;
+    showToast(state.isPlaying ? 'Playing' : 'Paused');
+  }
+
+  function switchScreen(screenId) {
+    state.currentScreen = screenId;
+    closeModal();
+
+    // Update companion sidebar active state
+    document.querySelectorAll('.screen-btn').forEach(btn => btn.classList.remove('active'));
+    const btn = Array.from(document.querySelectorAll('.screen-btn')).find(b => b.getAttribute('onclick')?.includes(screenId));
+    if (btn) btn.classList.add('active');
+
+    // Update bottom nav tabs
+    document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+    if (screenId === 'home') document.getElementById('tab-home').classList.add('active');
+    else if (screenId === 'playlists') document.getElementById('tab-playlists').classList.add('active');
+    else if (['all_songs', 'most_played', 'recently_played', 'recently_added', 'never_played', 'albums', 'artists', 'quickpicks'].includes(screenId)) {
+      document.getElementById('tab-library').classList.add('active');
+    } else if (screenId === 'search') document.getElementById('tab-search').classList.add('active');
+
+    // Miniplayer visibility
+    const miniplayer = document.getElementById('miniplayer');
+    miniplayer.style.display = screenId === 'now_playing' ? 'none' : 'flex';
+
+    // Render screen template
+    const container = document.getElementById('screen-container');
+    const titleEl = document.getElementById('stage-title');
+    const descEl = document.getElementById('stage-desc');
+
+    switch (screenId) {
+      case 'home':
+        titleEl.innerText = "Home Screen (Listen Now)";
+        descEl.innerText = "Issues #1, #4: TopAppBar Settings Gear icon & Tappable Shelf Headers";
+        renderHomeScreen(container);
+        break;
+      case 'albums':
+        titleEl.innerText = "All Albums View";
+        descEl.innerText = "Issue #4: Full local albums collection view";
+        renderAlbumsScreen(container);
+        break;
+      case 'artists':
+        titleEl.innerText = "All Artists View";
+        descEl.innerText = "Issue #4: Full local artists collection view";
+        renderArtistsScreen(container);
+        break;
+      case 'quickpicks':
+        titleEl.innerText = "Quick Picks Full List";
+        descEl.innerText = "Issue #4: Shuffled local quick picks full view";
+        renderQuickPicksScreen(container);
+        break;
+      case 'all_songs':
+        titleEl.innerText = "Library > All Songs";
+        descEl.innerText = "Issue #5: Single aligned sort row (Date Added fits on one line). No top-right sort.";
+        renderAllSongsScreen(container);
+        break;
+      case 'most_played':
+        titleEl.innerText = "Library > Most Played";
+        descEl.innerText = "Issue #6: No top-right sort icon. Zero black gap between chips and first track.";
+        renderMostPlayedScreen(container);
+        break;
+      case 'recently_played':
+        titleEl.innerText = "Library > Recently Played";
+        descEl.innerText = "Issue #7: Removed top-right sort. Clean day/week/month/year chips.";
+        renderRecentlyPlayedScreen(container);
+        break;
+      case 'recently_added':
+        titleEl.innerText = "Library > Recently Added";
+        descEl.innerText = "Issue #8: Removed top-right sort. Chronological local device additions.";
+        renderRecentlyAddedScreen(container);
+        break;
+      case 'never_played':
+        titleEl.innerText = "Library > Never Played";
+        descEl.innerText = "Issue #9: Removed top-right sort. Displays unplayed music on device.";
+        renderNeverPlayedScreen(container);
+        break;
+      case 'search':
+        titleEl.innerText = "Search Screen";
+        descEl.innerText = "Issue #2: Local search only (Songs, Artists, Albums, Playlists). YouTube text removed.";
+        renderSearchScreen(container);
+        break;
+      case 'settings':
+        titleEl.innerText = "Settings Screen";
+        descEl.innerText = "Issue #1: Full offline Android settings port with direct entry point.";
+        renderSettingsScreen(container);
+        break;
+      case 'now_playing':
+        titleEl.innerText = "Now Playing Screen";
+        descEl.innerText = "Issues #3, #10: Title, Artist · Album (tappable links to artist/album). Heart favorite.";
+        renderNowPlayingScreen(container);
+        break;
+      case 'artist_detail':
+        titleEl.innerText = "Artist Detail Screen";
+        descEl.innerText = "Issue #10: Opened by tapping Artist name in Now Playing.";
+        renderArtistDetailScreen(container);
+        break;
+      case 'album_detail':
+        titleEl.innerText = "Album Detail Screen";
+        descEl.innerText = "Issue #10: Opened by tapping Album name in Now Playing.";
+        renderAlbumDetailScreen(container);
+        break;
+      default:
+        renderHomeScreen(container);
+    }
+  }
+
+  // SCREEN RENDERING FUNCTIONS
+
+  function renderHomeScreen(container) {
+    container.innerHTML = `
+      <div class="top-bar">
+        <span class="top-bar-title">Listen Now</span>
+        <div class="top-bar-actions">
+          <button class="icon-btn" title="Settings (Issue #1)" onclick="switchScreen('settings')">
+            <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Recently Added Shelf (Issue #4) -->
+      <div class="shelf">
+        <div class="shelf-header" onclick="switchScreen('recently_added')">
+          <div>
+            <div class="shelf-title">Recently Added</div>
+            <div class="shelf-subtitle">Sorted by added timestamp &middot; Tap to view all</div>
+          </div>
+          <span class="shelf-arrow">&rsaquo;</span>
+        </div>
+        <div class="shelf-row">
+          ${state.mockSongs.slice(0, 4).map(s => `
+            <div class="music-card" onclick="switchScreen('now_playing')">
+              <div class="music-art">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+              </div>
+              <div class="card-label">${s.title}</div>
+              <div class="card-sub">${s.artist}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Artists Shelf (Issue #4) -->
+      <div class="shelf">
+        <div class="shelf-header" onclick="switchScreen('artists')">
+          <div>
+            <div class="shelf-title">Artists</div>
+            <div class="shelf-subtitle">Shuffled each launch &middot; Tap to view all</div>
+          </div>
+          <span class="shelf-arrow">&rsaquo;</span>
+        </div>
+        <div class="shelf-row">
+          ${state.mockArtists.map(a => `
+            <div class="music-card" onclick="switchScreen('artist_detail')">
+              <div class="music-art round">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="rgba(255,255,255,0.3)"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+              </div>
+              <div class="card-label" style="text-align: center;">${a.name}</div>
+              <div class="card-sub" style="text-align: center;">${a.tracks} tracks</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Albums Shelf (Issue #4) -->
+      <div class="shelf">
+        <div class="shelf-header" onclick="switchScreen('albums')">
+          <div>
+            <div class="shelf-title">Albums</div>
+            <div class="shelf-subtitle">Shuffled each launch &middot; Tap to view all</div>
+          </div>
+          <span class="shelf-arrow">&rsaquo;</span>
+        </div>
+        <div class="shelf-row">
+          ${state.mockAlbums.map(al => `
+            <div class="music-card" onclick="switchScreen('album_detail')">
+              <div class="music-art">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 14.5c-2.49 0-4.5-2.01-4.5-4.5S9.51 7.5 12 7.5s4.5 2.01 4.5 4.5-2.01 4.5-4.5 4.5zm0-5.5c-.55 0-1 .45-1 1s.45 1 1 1 1-.45 1-1-.45-1-1-1z"/></svg>
+              </div>
+              <div class="card-label">${al.title}</div>
+              <div class="card-sub">${al.artist}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Quick Picks Shelf (Issue #4) -->
+      <div class="shelf">
+        <div class="shelf-header" onclick="switchScreen('quickpicks')">
+          <div>
+            <div class="shelf-title">Quick Picks</div>
+            <div class="shelf-subtitle">Shuffled recommendations &middot; Tap to view all</div>
+          </div>
+          <span class="shelf-arrow">&rsaquo;</span>
+        </div>
+        <div class="shelf-row">
+          ${state.mockSongs.map(s => `
+            <div class="music-card" onclick="switchScreen('now_playing')">
+              <div class="music-art">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+              </div>
+              <div class="card-label">${s.title}</div>
+              <div class="card-sub">${s.artist}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAllSongsScreen(container) {
+    container.innerHTML = `
+      <div class="top-bar">
+        <button class="icon-btn" onclick="switchScreen('home')">
+          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <span class="top-bar-title">All Songs</span>
+        <!-- ISSUE #5: Notice the top-right sort icon has been DELETED -->
+        <div style="width: 28px;"></div>
+      </div>
+
+      <div class="actions-duo">
+        <button class="btn-action-primary" onclick="showToast('Playing all 6 tracks')">
+          <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          Play All
+        </button>
+        <button class="btn-action-outlined" onclick="showToast('Shuffle play started')">
+          <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+          Shuffle
+        </button>
+      </div>
+
+      <!-- ISSUE #5: Single clean aligned sort chips with "Date Added" on ONE line -->
+      <div class="chips-row">
+        <div class="chip ${state.allSongsSort === 'TITLE' ? 'active' : ''}" onclick="setAllSongsSort('TITLE')">Title</div>
+        <div class="chip ${state.allSongsSort === 'ARTIST' ? 'active' : ''}" onclick="setAllSongsSort('ARTIST')">Artist</div>
+        <div class="chip ${state.allSongsSort === 'ALBUM' ? 'active' : ''}" onclick="setAllSongsSort('ALBUM')">Album</div>
+        <div class="chip ${state.allSongsSort === 'DATE_ADDED' ? 'active' : ''}" onclick="setAllSongsSort('DATE_ADDED')">Date Added</div>
+        <div class="chip ${state.allSongsSort === 'DURATION' ? 'active' : ''}" onclick="setAllSongsSort('DURATION')">Duration</div>
+      </div>
+
+      <div style="padding-top: 4px;">
+        ${state.mockSongs.map((s, idx) => `
+          <div class="song-row" onclick="switchScreen('now_playing')">
+            <span class="song-row-idx">${idx + 1}</span>
+            <div class="song-row-thumb">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            </div>
+            <div class="song-row-info">
+              <div class="song-row-title">${s.title}</div>
+              <div class="song-row-sub">${s.artist} &middot; ${s.duration}</div>
+            </div>
+            <button class="icon-btn" onclick="event.stopPropagation(); openSongActionsModal('${s.id}')">
+              <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function setAllSongsSort(sort) {
+    state.allSongsSort = sort;
+    renderAllSongsScreen(document.getElementById('screen-container'));
+  }
+
+  function renderMostPlayedScreen(container) {
+    container.innerHTML = `
+      <div class="top-bar">
+        <button class="icon-btn" onclick="switchScreen('home')">
+          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <span class="top-bar-title">Most Played</span>
+        <!-- ISSUE #6: Top-right sort icon DELETED -->
+        <div style="width: 28px;"></div>
+      </div>
+
+      <!-- Stats Summary Card -->
+      <div style="padding: 0 16px 8px 16px;">
+        <div style="background: rgba(255,255,255,0.05); border-radius: 14px; padding: 14px; display: flex; justify-content: space-around; text-align: center; border: 1px solid rgba(255,255,255,0.08);">
+          <div>
+            <div style="font-size: 20px; font-weight: 800; color: #FFF;">131</div>
+            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">Total Plays</div>
+          </div>
+          <div style="width: 1px; background: rgba(255,255,255,0.1);"></div>
+          <div>
+            <div style="font-size: 20px; font-weight: 800; color: #FFF;">8h 45m</div>
+            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">Time Listened</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions-duo" style="padding-bottom: 8px;">
+        <button class="btn-action-primary" onclick="showToast('Playing top tracks')">
+          <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          Play All
+        </button>
+        <button class="btn-action-outlined" onclick="showToast('Shuffling top tracks')">
+          <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+          Shuffle
+        </button>
+      </div>
+
+      <!-- ISSUE #6: Filter chips placed right above track list; NO large black gap -->
+      <div class="chips-row" style="padding-bottom: 8px;">
+        <div class="chip ${state.mostPlayedPeriod === 'WEEK' ? 'active' : ''}" onclick="setMostPlayedPeriod('WEEK')">This Week</div>
+        <div class="chip ${state.mostPlayedPeriod === 'MONTH' ? 'active' : ''}" onclick="setMostPlayedPeriod('MONTH')">This Month</div>
+        <div class="chip ${state.mostPlayedPeriod === 'YEAR' ? 'active' : ''}" onclick="setMostPlayedPeriod('YEAR')">This Year</div>
+        <div class="chip ${state.mostPlayedPeriod === 'ALL_TIME' ? 'active' : ''}" onclick="setMostPlayedPeriod('ALL_TIME')">All Time</div>
+      </div>
+
+      <div>
+        ${state.mockSongs.filter(s => s.plays > 0).sort((a,b) => b.plays - a.plays).map((s, idx) => `
+          <div class="song-row" onclick="switchScreen('now_playing')">
+            <span class="song-row-idx">${idx + 1}</span>
+            <div class="song-row-thumb">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            </div>
+            <div class="song-row-info">
+              <div class="song-row-title">${s.title}</div>
+              <div class="song-row-sub">${s.artist} &middot; ${s.plays} plays</div>
+            </div>
+            <button class="icon-btn" onclick="event.stopPropagation(); openSongActionsModal('${s.id}')">
+              <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function setMostPlayedPeriod(period) {
+    state.mostPlayedPeriod = period;
+    renderMostPlayedScreen(document.getElementById('screen-container'));
+  }
+
+  function renderRecentlyPlayedScreen(container) {
+    container.innerHTML = `
+      <div class="top-bar">
+        <button class="icon-btn" onclick="switchScreen('home')">
+          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <span class="top-bar-title">Recently Played</span>
+        <!-- ISSUE #7: Top-right sort control REMOVED -->
+        <div style="width: 28px;"></div>
+      </div>
+
+      <div class="chips-row">
+        <div class="chip ${state.recentPeriod === 'DAY' ? 'active' : ''}" onclick="state.recentPeriod='DAY'; renderRecentlyPlayedScreen(document.getElementById('screen-container'))">Past Day</div>
+        <div class="chip ${state.recentPeriod === 'WEEK' ? 'active' : ''}" onclick="state.recentPeriod='WEEK'; renderRecentlyPlayedScreen(document.getElementById('screen-container'))">Past Week</div>
+        <div class="chip ${state.recentPeriod === 'MONTH' ? 'active' : ''}" onclick="state.recentPeriod='MONTH'; renderRecentlyPlayedScreen(document.getElementById('screen-container'))">Past Month</div>
+        <div class="chip ${state.recentPeriod === 'YEAR' ? 'active' : ''}" onclick="state.recentPeriod='YEAR'; renderRecentlyPlayedScreen(document.getElementById('screen-container'))">Past Year</div>
+      </div>
+
+      <div>
+        ${state.mockSongs.slice(0, 4).map((s, idx) => `
+          <div class="song-row" onclick="switchScreen('now_playing')">
+            <span class="song-row-idx">${idx + 1}</span>
+            <div class="song-row-thumb">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            </div>
+            <div class="song-row-info">
+              <div class="song-row-title">${s.title}</div>
+              <div class="song-row-sub">${s.artist} &middot; Played ${s.added}</div>
+            </div>
+            <button class="icon-btn" onclick="event.stopPropagation(); openSongActionsModal('${s.id}')">
+              <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderRecentlyAddedScreen(container) {
+    container.innerHTML = `
+      <div class="top-bar">
+        <button class="icon-btn" onclick="switchScreen('home')">
+          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <span class="top-bar-title">Recently Added</span>
+        <!-- ISSUE #8: Top-right sort control REMOVED -->
+        <div style="width: 28px;"></div>
+      </div>
+
+      <div class="chips-row">
+        <div class="chip ${state.recentPeriod === 'DAY' ? 'active' : ''}" onclick="state.recentPeriod='DAY'; renderRecentlyAddedScreen(document.getElementById('screen-container'))">Day</div>
+        <div class="chip ${state.recentPeriod === 'WEEK' ? 'active' : ''}" onclick="state.recentPeriod='WEEK'; renderRecentlyAddedScreen(document.getElementById('screen-container'))">Week</div>
+        <div class="chip ${state.recentPeriod === 'MONTH' ? 'active' : ''}" onclick="state.recentPeriod='MONTH'; renderRecentlyAddedScreen(document.getElementById('screen-container'))">Month</div>
+        <div class="chip ${state.recentPeriod === 'YEAR' ? 'active' : ''}" onclick="state.recentPeriod='YEAR'; renderRecentlyAddedScreen(document.getElementById('screen-container'))">Year</div>
+      </div>
+
+      <div>
+        ${state.mockSongs.map((s, idx) => `
+          <div class="song-row" onclick="switchScreen('now_playing')">
+            <span class="song-row-idx">${idx + 1}</span>
+            <div class="song-row-thumb">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            </div>
+            <div class="song-row-info">
+              <div class="song-row-title">${s.title}</div>
+              <div class="song-row-sub">${s.artist} &middot; Added ${s.added}</div>
+            </div>
+            <button class="icon-btn" onclick="event.stopPropagation(); openSongActionsModal('${s.id}')">
+              <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderNeverPlayedScreen(container) {
+    const unplayed = state.mockSongs.filter(s => s.plays === 0);
+    container.innerHTML = `
+      <div class="top-bar">
+        <button class="icon-btn" onclick="switchScreen('home')">
+          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <span class="top-bar-title">Never Played</span>
+        <!-- ISSUE #9: Top-right sort control REMOVED -->
+        <div style="width: 28px;"></div>
+      </div>
+
+      <div style="padding: 0 16px 12px 16px;">
+        <p style="font-size: 13px; color: var(--text-secondary);">
+          Songs in your local storage that haven't been played yet on BeatChord.
+        </p>
+      </div>
+
+      <div>
+        ${unplayed.map((s, idx) => `
+          <div class="song-row" onclick="switchScreen('now_playing')">
+            <span class="song-row-idx">${idx + 1}</span>
+            <div class="song-row-thumb">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            </div>
+            <div class="song-row-info">
+              <div class="song-row-title">${s.title}</div>
+              <div class="song-row-sub">${s.artist} &middot; Never played</div>
+            </div>
+            <button class="icon-btn" onclick="event.stopPropagation(); openSongActionsModal('${s.id}')">
+              <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderAlbumsScreen(container) {
+    container.innerHTML = `
+      <div class="top-bar">
+        <button class="icon-btn" onclick="switchScreen('home')">
+          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <span class="top-bar-title">All Albums</span>
+        <div style="width: 28px;"></div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; padding: 12px 16px;">
+        ${state.mockAlbums.map(al => `
+          <div onclick="switchScreen('album_detail')" style="cursor: pointer;">
+            <div style="width: 100%; aspect-ratio: 1/1; background: #1C1C1E; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 8px;">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 14.5c-2.49 0-4.5-2.01-4.5-4.5S9.51 7.5 12 7.5s4.5 2.01 4.5 4.5-2.01 4.5-4.5 4.5zm0-5.5c-.55 0-1 .45-1 1s.45 1 1 1 1-.45 1-1-.45-1-1-1z"/></svg>
+            </div>
+            <div style="font-size: 14px; font-weight: 700;">${al.title}</div>
+            <div style="font-size: 12px; color: var(--text-secondary);">${al.artist} &middot; ${al.tracks} tracks</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderArtistsScreen(container) {
+    container.innerHTML = `
+      <div class="top-bar">
+        <button class="icon-btn" onclick="switchScreen('home')">
+          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <span class="top-bar-title">All Artists</span>
+        <div style="width: 28px;"></div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; padding: 12px 16px;">
+        ${state.mockArtists.map(a => `
+          <div onclick="switchScreen('artist_detail')" style="cursor: pointer; text-align: center;">
+            <div style="width: 100%; aspect-ratio: 1/1; background: #1C1C1E; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 8px;">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            </div>
+            <div style="font-size: 14px; font-weight: 700;">${a.name}</div>
+            <div style="font-size: 12px; color: var(--text-secondary);">${a.tracks} tracks</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderQuickPicksScreen(container) {
+    container.innerHTML = `
+      <div class="top-bar">
+        <button class="icon-btn" onclick="switchScreen('home')">
+          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <span class="top-bar-title">Quick Picks</span>
+        <div style="width: 28px;"></div>
+      </div>
+      <div>
+        ${state.mockSongs.map((s, idx) => `
+          <div class="song-row" onclick="switchScreen('now_playing')">
+            <span class="song-row-idx">${idx + 1}</span>
+            <div class="song-row-thumb">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            </div>
+            <div class="song-row-info">
+              <div class="song-row-title">${s.title}</div>
+              <div class="song-row-sub">${s.artist} &middot; ${s.album}</div>
+            </div>
+            <button class="icon-btn" onclick="event.stopPropagation(); openSongActionsModal('${s.id}')">
+              <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // ISSUE #2: Local Search View
+  function renderSearchScreen(container) {
+    const q = state.searchQuery.toLowerCase().trim();
+    const matchingSongs = q ? state.mockSongs.filter(s => s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q)) : [];
+    const matchingArtists = q ? state.mockArtists.filter(a => a.name.toLowerCase().includes(q)) : [];
+    const matchingAlbums = q ? state.mockAlbums.filter(al => al.title.toLowerCase().includes(q)) : [];
+
+    container.innerHTML = `
+      <div style="padding: 12px 16px 8px 16px;">
+        <div style="position: relative; display: flex; align-items: center;">
+          <svg style="position: absolute; left: 12px; width: 18px; height: 18px; fill: var(--text-secondary);" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          <input 
+            type="text" 
+            placeholder="Search your music library..." 
+            value="${state.searchQuery}"
+            oninput="state.searchQuery = this.value; renderSearchScreen(document.getElementById('screen-container'))"
+            style="width: 100%; background: #1C1C1E; border: 1px solid #2C2C2E; border-radius: 24px; padding: 10px 14px 10px 38px; color: #FFF; font-size: 14px; outline: none;"
+          />
+          ${state.searchQuery ? `
+            <button onclick="state.searchQuery=''; renderSearchScreen(document.getElementById('screen-container'))" style="position: absolute; right: 10px; background: none; border: none; color: #888; cursor: pointer;">✕</button>
+          ` : ''}
+        </div>
+      </div>
+
+      ${!q ? `
+        <!-- ISSUE #2: Clean offline hint; zero YouTube mentions -->
+        <div style="padding: 24px 20px; text-align: center; color: var(--text-secondary);">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="rgba(255,255,255,0.2)" style="margin-bottom: 12px;"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+          <div style="font-size: 15px; font-weight: 700; color: #FFF; margin-bottom: 4px;">Search Local Music</div>
+          <div style="font-size: 12px; line-height: 1.4;">Search songs, artists, albums and playlists stored on your device.</div>
+        </div>
+
+        <div style="padding: 12px 16px 6px 16px; font-size: 12px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Recent Searches</div>
+        <div class="song-row" onclick="state.searchQuery='Aethelgard'; renderSearchScreen(document.getElementById('screen-container'))">
+          <div style="color: var(--text-secondary);">🕒</div>
+          <div class="song-row-info"><div class="song-row-title">Aethelgard</div></div>
+        </div>
+        <div class="song-row" onclick="state.searchQuery='Horizons'; renderSearchScreen(document.getElementById('screen-container'))">
+          <div style="color: var(--text-secondary);">🕒</div>
+          <div class="song-row-info"><div class="song-row-title">Horizons</div></div>
+        </div>
+      ` : `
+        <!-- Live Results: Songs, Artists, Albums -->
+        ${matchingSongs.length > 0 ? `
+          <div style="padding: 10px 16px 4px 16px; font-size: 12px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Songs (${matchingSongs.length})</div>
+          ${matchingSongs.map((s, idx) => `
+            <div class="song-row" onclick="switchScreen('now_playing')">
+              <div class="song-row-thumb">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+              </div>
+              <div class="song-row-info">
+                <div class="song-row-title">${s.title}</div>
+                <div class="song-row-sub">${s.artist} &middot; ${s.album}</div>
+              </div>
+            </div>
+          `).join('')}
+        ` : ''}
+
+        ${matchingArtists.length > 0 ? `
+          <div style="padding: 14px 16px 4px 16px; font-size: 12px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Artists</div>
+          ${matchingArtists.map(a => `
+            <div class="song-row" onclick="switchScreen('artist_detail')">
+              <div class="song-row-thumb" style="border-radius: 50%;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+              </div>
+              <div class="song-row-info">
+                <div class="song-row-title">${a.name}</div>
+                <div class="song-row-sub">Artist &middot; ${a.tracks} tracks</div>
+              </div>
+            </div>
+          `).join('')}
+        ` : ''}
+
+        ${matchingAlbums.length > 0 ? `
+          <div style="padding: 14px 16px 4px 16px; font-size: 12px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Albums</div>
+          ${matchingAlbums.map(al => `
+            <div class="song-row" onclick="switchScreen('album_detail')">
+              <div class="song-row-thumb">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 14.5c-2.49 0-4.5-2.01-4.5-4.5S9.51 7.5 12 7.5s4.5 2.01 4.5 4.5-2.01 4.5-4.5 4.5zm0-5.5c-.55 0-1 .45-1 1s.45 1 1 1 1-.45 1-1-.45-1-1-1z"/></svg>
+              </div>
+              <div class="song-row-info">
+                <div class="song-row-title">${al.title}</div>
+                <div class="song-row-sub">Album &middot; ${al.artist}</div>
+              </div>
+            </div>
+          `).join('')}
+        ` : ''}
+
+        ${matchingSongs.length === 0 && matchingArtists.length === 0 && matchingAlbums.length === 0 ? `
+          <div style="padding: 40px 20px; text-align: center; color: var(--text-secondary);">
+            <div style="font-size: 14px;">No local matches found for "${state.searchQuery}"</div>
+          </div>
+        ` : ''}
+      `}
+    `;
+  }
+
+  // ISSUE #1: Full Offline Settings Port
+  function renderSettingsScreen(container) {
+    container.innerHTML = `
+      <div class="top-bar">
+        <button class="icon-btn" onclick="switchScreen('home')">
+          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <span class="top-bar-title">Settings</span>
+        <div style="width: 28px;"></div>
+      </div>
+
+      <!-- Playback Settings Group -->
+      <div class="settings-group-header">Playback & Audio DSP</div>
+      <div class="settings-group">
+        <div class="settings-row" onclick="showToast('Opened Equalizer')">
+          <div class="settings-row-left">
+            <svg class="settings-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>
+            <div>
+              <div class="settings-title">Equalizer</div>
+              <div class="settings-subtitle">Parametric curves & bass boost</div>
+            </div>
+          </div>
+          <span style="color: #666;">&rsaquo;</span>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-left">
+            <svg class="settings-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M2 17h20v2H2zm1.15-4.05L4 11.47l.85 1.48 1.3-.75-.85-1.48H7v-1.5H5.3l.85-1.48-1.3-.75L4 8.53l-.85-1.48-1.3.75.85 1.48H1v1.5h1.7l-.85 1.48 1.3.74zM18.85 6.47L18 7.95l-.85-1.48-1.3.75.85 1.48H15v1.5h1.7l-.85 1.48 1.3.75.85-1.48.85 1.48 1.3-.75-.85-1.48H22v-1.5h-1.7l.85-1.48-1.3-.75z"/></svg>
+            <div>
+              <div class="settings-title">Automix & Smart Fade</div>
+              <div class="settings-subtitle">On-device beat-matched transition analysis</div>
+            </div>
+          </div>
+          <div class="switch checked" onclick="this.classList.toggle('checked'); showToast('Automix toggled')"><div class="switch-thumb"></div></div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-left">
+            <svg class="settings-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+            <div>
+              <div class="settings-title">Loudness Normalization</div>
+              <div class="settings-subtitle">Level playback volume across albums</div>
+            </div>
+          </div>
+          <div class="switch checked" onclick="this.classList.toggle('checked'); showToast('Loudness normalization toggled')"><div class="switch-thumb"></div></div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-left">
+            <svg class="settings-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            <div>
+              <div class="settings-title">Crossfade</div>
+              <div class="settings-subtitle">Manual blend: 4 seconds</div>
+            </div>
+          </div>
+          <span style="font-size: 13px; color: var(--text-secondary);">4s</span>
+        </div>
+      </div>
+
+      <!-- Local Library & Storage Group -->
+      <div class="settings-group-header">Local Library & Scans</div>
+      <div class="settings-group">
+        <div class="settings-row" onclick="showToast('Choose folder via Scoped Storage SAF')">
+          <div class="settings-row-left">
+            <svg class="settings-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+            <div>
+              <div class="settings-title">Music Scan Directory</div>
+              <div class="settings-subtitle">Primary: /Music &middot; Tap to choose</div>
+            </div>
+          </div>
+          <span style="color: #666;">&rsaquo;</span>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-left">
+            <svg class="settings-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>
+            <div>
+              <div class="settings-title">Filter Non-Music Audio</div>
+              <div class="settings-subtitle">Ignore short recordings (< 30s) and notifications</div>
+            </div>
+          </div>
+          <div class="switch checked" onclick="this.classList.toggle('checked')"><div class="switch-thumb"></div></div>
+        </div>
+      </div>
+
+      <!-- Lyrics Group -->
+      <div class="settings-group-header">Offline Lyrics</div>
+      <div class="settings-group">
+        <div class="settings-row">
+          <div class="settings-row-left">
+            <svg class="settings-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+            <div>
+              <div class="settings-title">Synchronized Lyrics</div>
+              <div class="settings-subtitle">Embedded ID3 &rarr; Local .lrc sidecar &rarr; LRCLIB</div>
+            </div>
+          </div>
+          <div class="switch checked" onclick="this.classList.toggle('checked')"><div class="switch-thumb"></div></div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-left">
+            <svg class="settings-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+            <div>
+              <div class="settings-title">Blur Inactive Lyrics</div>
+              <div class="settings-subtitle">Focus active syllable and line</div>
+            </div>
+          </div>
+          <div class="switch checked" onclick="this.classList.toggle('checked')"><div class="switch-thumb"></div></div>
+        </div>
+      </div>
+
+      <!-- Privacy & Stats Group -->
+      <div class="settings-group-header">Privacy & Listening Replay</div>
+      <div class="settings-group">
+        <div class="settings-row">
+          <div class="settings-row-left">
+            <svg class="settings-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+            <div>
+              <div class="settings-title">Opt-in Artist Genre Tags</div>
+              <div class="settings-subtitle">Query Last.fm for Replay charts (Default: OFF)</div>
+            </div>
+          </div>
+          <div class="switch" onclick="this.classList.toggle('checked'); showToast('Genre lookup setting changed')"><div class="switch-thumb"></div></div>
+        </div>
+        <div class="settings-row" onclick="showToast('Exported backup json')">
+          <div class="settings-row-left">
+            <svg class="settings-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+            <div>
+              <div class="settings-title">Backup Listening History</div>
+              <div class="settings-subtitle">Export stats and local playlists</div>
+            </div>
+          </div>
+          <span style="color: #666;">&rsaquo;</span>
+        </div>
+      </div>
+
+      <!-- About Group -->
+      <div class="settings-group-header">About BeatChord</div>
+      <div class="settings-group">
+        <div class="settings-row">
+          <div class="settings-row-left">
+            <svg class="settings-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+            <div>
+              <div class="settings-title">BeatChord v1.0.0</div>
+              <div class="settings-subtitle">100% Local-First Offline Music Player &middot; GPLv3</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ISSUE #10: Now Playing with Artist · Album and Tappable Navigation
+  function renderNowPlayingScreen(container) {
+    const s = state.mockSongs[0];
+    container.innerHTML = `
+      <div class="now-playing-container">
+        <div class="np-header">
+          <button class="icon-btn" onclick="switchScreen('home')">
+            <svg viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+          </button>
+          <div style="font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 0.5px;">Now Playing</div>
+          <button class="icon-btn" onclick="openSongActionsModal('${s.id}')">
+            <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+          </button>
+        </div>
+
+        <div class="np-artwork">
+          <svg width="120" height="120" viewBox="0 0 24 24" fill="rgba(255,255,255,0.3)"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <div style="overflow: hidden; padding-right: 12px;">
+            <div class="np-title">${s.title}</div>
+            <!-- ISSUE #10: Tappable Artist and Album -->
+            <div class="np-artist-album">
+              <span class="np-link" onclick="switchScreen('artist_detail')">${s.artist}</span>
+              <span>&middot;</span>
+              <span class="np-link" onclick="switchScreen('album_detail')">${s.album}</span>
+            </div>
+          </div>
+          <!-- ISSUE #3: Interactive Favorite Heart -->
+          <button class="heart-btn ${state.isLiked ? 'liked' : ''}" id="np-heart-btn" onclick="toggleHeart()">
+            <svg viewBox="0 0 24 24" fill="${state.isLiked ? 'var(--accent-red)' : 'rgba(255,255,255,0.4)'}"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          </button>
+        </div>
+
+        <div class="np-progress-bar">
+          <div class="np-progress-fill"></div>
+        </div>
+        <div class="np-times">
+          <span>1:34</span>
+          <span>${s.duration}</span>
+        </div>
+
+        <div class="np-controls">
+          <button class="icon-btn" onclick="showToast('Shuffle toggled')">
+            <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+          </button>
+          <button class="icon-btn" onclick="showToast('Previous song')">
+            <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          </button>
+          <button class="np-play-btn" onclick="togglePlayback(this)">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          </button>
+          <button class="icon-btn" onclick="showToast('Next song')">
+            <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+          <button class="icon-btn" onclick="showToast('Repeat toggled')">
+            <svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+          </button>
+        </div>
+
+        <div style="margin-top: 20px; background: rgba(255,255,255,0.06); border-radius: 14px; padding: 14px; display: flex; align-items: center; justify-content: space-between;" onclick="openSleepTimerModal()">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+            <div>
+              <div style="font-size: 13px; font-weight: 600;">Sleep Timer</div>
+              <div style="font-size: 11px; color: var(--text-secondary);" id="sleep-timer-status">Off &middot; Tap to set</div>
+            </div>
+          </div>
+          <span style="color: #888;">&rsaquo;</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderArtistDetailScreen(container) {
+    container.innerHTML = `
+      <div class="top-bar">
+        <button class="icon-btn" onclick="switchScreen('now_playing')">
+          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <span class="top-bar-title">Aethelgard</span>
+        <div style="width: 28px;"></div>
+      </div>
+      <div style="padding: 16px; text-align: center;">
+        <div style="width: 120px; height: 120px; border-radius: 50%; background: #1C1C1E; margin: 0 auto 12px auto; display: flex; align-items: center; justify-content: center;">
+          <svg width="60" height="60" fill="rgba(255,255,255,0.4)" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        </div>
+        <div style="font-size: 20px; font-weight: 800;">Aethelgard</div>
+        <div style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">Local Artist &middot; 14 songs on device</div>
+      </div>
+      <div class="actions-duo">
+        <button class="btn-action-primary" onclick="showToast('Playing artist')">Play All</button>
+        <button class="btn-action-outlined" onclick="showToast('Shuffling artist')">Shuffle</button>
+      </div>
+      <div>
+        ${state.mockSongs.slice(0, 3).map((s, idx) => `
+          <div class="song-row" onclick="switchScreen('now_playing')">
+            <span class="song-row-idx">${idx + 1}</span>
+            <div class="song-row-thumb">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            </div>
+            <div class="song-row-info">
+              <div class="song-row-title">${s.title}</div>
+              <div class="song-row-sub">${s.album} &middot; ${s.duration}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderAlbumDetailScreen(container) {
+    container.innerHTML = `
+      <div class="top-bar">
+        <button class="icon-btn" onclick="switchScreen('now_playing')">
+          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <span class="top-bar-title">Horizons</span>
+        <div style="width: 28px;"></div>
+      </div>
+      <div style="padding: 16px; text-align: center;">
+        <div style="width: 140px; height: 140px; border-radius: 14px; background: #1C1C1E; margin: 0 auto 12px auto; display: flex; align-items: center; justify-content: center;">
+          <svg width="60" height="60" fill="rgba(255,255,255,0.4)" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 14.5c-2.49 0-4.5-2.01-4.5-4.5S9.51 7.5 12 7.5s4.5 2.01 4.5 4.5-2.01 4.5-4.5 4.5zm0-5.5c-.55 0-1 .45-1 1s.45 1 1 1 1-.45 1-1-.45-1-1-1z"/></svg>
+        </div>
+        <div style="font-size: 20px; font-weight: 800;">Horizons</div>
+        <div style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">Aethelgard &middot; 12 tracks &middot; 2024</div>
+      </div>
+      <div class="actions-duo">
+        <button class="btn-action-primary" onclick="showToast('Playing album')">Play All</button>
+        <button class="btn-action-outlined" onclick="showToast('Shuffling album')">Shuffle</button>
+      </div>
+      <div>
+        ${state.mockSongs.slice(0, 3).map((s, idx) => `
+          <div class="song-row" onclick="switchScreen('now_playing')">
+            <span class="song-row-idx">${idx + 1}</span>
+            <div class="song-row-thumb">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="rgba(255,255,255,0.4)"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            </div>
+            <div class="song-row-info">
+              <div class="song-row-title">${s.title}</div>
+              <div class="song-row-sub">${s.duration}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // MODAL / SHEET HANDLERS FOR ISSUES #11, #12, #13, #14
+
+  function openSongActionsModal(songId) {
+    const s = state.mockSongs.find(x => x.id === songId) || state.mockSongs[0];
+    const modal = document.getElementById('modal-container');
+    modal.innerHTML = `
+      <div class="bottom-sheet" onclick="event.stopPropagation()">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header-title">${s.title}</div>
+        <div class="sheet-header-sub">${s.artist} &middot; ${s.album}</div>
+
+        <div class="sheet-action-item" onclick="openEditTagsModal('${s.id}')">
+          <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+          <span class="sheet-action-label">Edit music tags (Issue #12)</span>
+        </div>
+
+        <div class="sheet-action-item" onclick="openMoveSongModal('${s.id}')">
+          <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+          <span class="sheet-action-label">Move music to folder (Issue #13)</span>
+        </div>
+
+        <div class="sheet-action-item" onclick="openSleepTimerModal()">
+          <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+          <span class="sheet-action-label">Sleep timer (Issue #14)</span>
+        </div>
+
+        <div class="sheet-action-item danger" onclick="openDeleteSongModal('${s.id}')">
+          <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+          <span class="sheet-action-label">Delete music (Issue #11)</span>
+        </div>
+      </div>
+    `;
+    modal.classList.add('open');
+  }
+
+  function openMenuSheet() {
+    openSongActionsModal('1');
+  }
+
+  // ISSUE #11: Scoped Storage Delete Confirmation & System Prompt Flow
+  function openDeleteSongModal(songId) {
+    const s = state.mockSongs.find(x => x.id === songId) || state.mockSongs[0];
+    const modal = document.getElementById('modal-container');
+    modal.innerHTML = `
+      <div class="dialog-box" onclick="event.stopPropagation()">
+        <div class="dialog-title">Delete Music</div>
+        <div class="dialog-msg">
+          Permanently delete "<strong>${s.title}</strong>" from your device storage? This will remove it from library, favorites, and playlists.
+        </div>
+        <div class="dialog-buttons">
+          <button class="dialog-btn cancel" onclick="closeModal()">Cancel</button>
+          <button class="dialog-btn danger" onclick="triggerScopedStorageDelete('${s.id}')">Delete</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function triggerScopedStorageDelete(songId) {
+    // Simulating Android 11+ MediaStore.createDeleteRequest system dialog
+    const modal = document.getElementById('modal-container');
+    modal.innerHTML = `
+      <div class="dialog-box" style="border: 2px solid var(--accent-blue);" onclick="event.stopPropagation()">
+        <div style="font-size: 11px; font-weight: 700; color: var(--accent-blue); text-transform: uppercase; margin-bottom: 6px;">Android System Scoped Storage Prompt</div>
+        <div class="dialog-title">Allow BeatChord to delete this file?</div>
+        <div class="dialog-msg">
+          BeatChord is requesting permission to delete "<strong>${state.mockSongs[0].title}.mp3</strong>" from external media storage.
+        </div>
+        <div class="dialog-buttons">
+          <button class="dialog-btn cancel" onclick="showToast('Delete permission denied'); closeModal();">Deny</button>
+          <button class="dialog-btn confirm" onclick="finishDelete('${songId}')">Allow</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function finishDelete(songId) {
+    state.mockSongs = state.mockSongs.filter(s => s.id !== songId);
+    closeModal();
+    showToast('Deleted track & refreshed library (Issue #11)');
+    if (state.currentScreen === 'all_songs') renderAllSongsScreen(document.getElementById('screen-container'));
+  }
+
+  // ISSUE #12: Edit Tags with Scoped Storage Write Request
+  function openEditTagsModal(songId) {
+    const s = state.mockSongs.find(x => x.id === songId) || state.mockSongs[0];
+    const modal = document.getElementById('modal-container');
+    modal.innerHTML = `
+      <div class="dialog-box" onclick="event.stopPropagation()">
+        <div class="dialog-title">Edit Music Tags</div>
+        <div class="dialog-msg" style="margin-bottom: 12px;">Writes physical FLAC/M4A tags while preserving embedded artwork and lyrics.</div>
+        
+        <label style="font-size: 11px; color: var(--text-secondary);">Title</label>
+        <input class="dialog-input" id="edit-tag-title" value="${s.title}" />
+
+        <label style="font-size: 11px; color: var(--text-secondary);">Artist</label>
+        <input class="dialog-input" id="edit-tag-artist" value="${s.artist}" />
+
+        <label style="font-size: 11px; color: var(--text-secondary);">Album</label>
+        <input class="dialog-input" id="edit-tag-album" value="${s.album}" />
+
+        <div class="dialog-buttons">
+          <button class="dialog-btn cancel" onclick="closeModal()">Cancel</button>
+          <button class="dialog-btn confirm" onclick="saveSongTags('${s.id}')">Save Tags</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function saveSongTags(songId) {
+    const s = state.mockSongs.find(x => x.id === songId) || state.mockSongs[0];
+    s.title = document.getElementById('edit-tag-title').value;
+    s.artist = document.getElementById('edit-tag-artist').value;
+    s.album = document.getElementById('edit-tag-album').value;
+
+    // Simulating Scoped Storage write permission grant & MediaScanner rescan
+    closeModal();
+    showToast('Tags saved & MediaStore rescanned (Issue #12)');
+    document.getElementById('mp-title').innerText = s.title;
+    document.getElementById('mp-artist').innerText = `${s.artist} · ${s.album}`;
+    if (state.currentScreen === 'all_songs') renderAllSongsScreen(document.getElementById('screen-container'));
+    else if (state.currentScreen === 'now_playing') renderNowPlayingScreen(document.getElementById('screen-container'));
+  }
+
+  // ISSUE #13: Move Song between Scoped Storage Folders
+  function openMoveSongModal(songId) {
+    const s = state.mockSongs.find(x => x.id === songId) || state.mockSongs[0];
+    const modal = document.getElementById('modal-container');
+    modal.innerHTML = `
+      <div class="dialog-box" onclick="event.stopPropagation()">
+        <div class="dialog-title">Move to Folder</div>
+        <div class="dialog-msg">Select destination folder for "<strong>${s.title}</strong>". MediaStore entry and playlist identity will stay intact.</div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;">
+          <div class="chip active" style="padding: 10px; border-radius: 10px;" onclick="executeMove('Music')">📁 /Music/BeatChord</div>
+          <div class="chip" style="padding: 10px; border-radius: 10px;" onclick="executeMove('Podcasts')">📁 /Podcasts</div>
+          <div class="chip" style="padding: 10px; border-radius: 10px;" onclick="executeMove('Audiobooks')">📁 /Audiobooks</div>
+          <div class="chip" style="padding: 10px; border-radius: 10px;" onclick="executeMove('Downloads')">📁 /Downloads</div>
+        </div>
+
+        <div class="dialog-buttons">
+          <button class="dialog-btn cancel" onclick="closeModal()">Cancel</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function executeMove(destFolder) {
+    closeModal();
+    showToast(`Moved file to /${destFolder} (Issue #13)`);
+  }
+
+  // ISSUE #14: Sleep Timer Presets & Custom Hours/Minutes Modal
+  function openSleepTimerModal() {
+    const modal = document.getElementById('modal-container');
+    modal.innerHTML = `
+      <div class="bottom-sheet" onclick="event.stopPropagation()">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header-title">Sleep Timer</div>
+        <div class="sheet-header-sub">Automatically pause playback after a set duration</div>
+
+        <div class="sheet-action-item" onclick="setSleepTimerPreset('After this song')">
+          <span>🎵</span>
+          <span class="sheet-action-label">After this song</span>
+        </div>
+        <div class="sheet-action-item" onclick="setSleepTimerPreset(15)">
+          <span>⏱</span>
+          <span class="sheet-action-label">15 minutes</span>
+        </div>
+        <div class="sheet-action-item" onclick="setSleepTimerPreset(30)">
+          <span>⏱</span>
+          <span class="sheet-action-label">30 minutes</span>
+        </div>
+        <div class="sheet-action-item" onclick="setSleepTimerPreset(45)">
+          <span>⏱</span>
+          <span class="sheet-action-label">45 minutes</span>
+        </div>
+        <div class="sheet-action-item" onclick="setSleepTimerPreset(60)">
+          <span>⏱</span>
+          <span class="sheet-action-label">1 hour</span>
+        </div>
+
+        <!-- ISSUE #14: Custom Option -->
+        <div class="sheet-action-item" onclick="openCustomSleepDialog()">
+          <span>⚙️</span>
+          <span class="sheet-action-label" style="color: var(--accent-blue);">Custom duration...</span>
+        </div>
+
+        ${state.sleepTimerDeadline ? `
+          <div class="sheet-action-item danger" onclick="cancelSleepTimer()">
+            <span>✕</span>
+            <span class="sheet-action-label">Turn off timer</span>
+          </div>
+        ` : ''}
+      </div>
+    `;
+    modal.classList.add('open');
+  }
+
+  function setSleepTimerPreset(mins) {
+    state.sleepTimerDeadline = Date.now() + (typeof mins === 'number' ? mins * 60000 : 210000);
+    closeModal();
+    const txt = typeof mins === 'number' ? `${mins} minutes` : 'after song';
+    showToast(`Sleep timer set for ${txt}`);
+    const stEl = document.getElementById('sleep-timer-status');
+    if (stEl) stEl.innerText = `Active · Pauses in ${txt}`;
+  }
+
+  function openCustomSleepDialog() {
+    const modal = document.getElementById('modal-container');
+    modal.innerHTML = `
+      <div class="dialog-box" onclick="event.stopPropagation()">
+        <div class="dialog-title">Custom Sleep Timer</div>
+        <div class="dialog-msg">Enter hours and minutes until playback pauses:</div>
+
+        <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+          <div style="flex: 1;">
+            <label style="font-size: 11px; color: var(--text-secondary);">Hours (0-23)</label>
+            <input class="dialog-input" type="number" id="custom-h" min="0" max="23" value="1" />
+          </div>
+          <div style="flex: 1;">
+            <label style="font-size: 11px; color: var(--text-secondary);">Minutes (1-59)</label>
+            <input class="dialog-input" type="number" id="custom-m" min="0" max="59" value="25" />
+          </div>
+        </div>
+
+        <div class="dialog-buttons">
+          <button class="dialog-btn cancel" onclick="openSleepTimerModal()">Back</button>
+          <button class="dialog-btn confirm" onclick="submitCustomSleep()">Start Timer</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function submitCustomSleep() {
+    const h = parseInt(document.getElementById('custom-h').value) || 0;
+    const m = parseInt(document.getElementById('custom-m').value) || 0;
+    const totalMins = (h * 60) + m;
+    if (totalMins <= 0) {
+      alert('Please enter a duration greater than 0 minutes.');
+      return;
+    }
+    state.sleepTimerDeadline = Date.now() + totalMins * 60000;
+    closeModal();
+    showToast(`Sleep timer set: ${h > 0 ? h + 'h ' : ''}${m}m (Issue #14)`);
+    const stEl = document.getElementById('sleep-timer-status');
+    if (stEl) stEl.innerText = `Active · Pauses in ${h > 0 ? h + 'h ' : ''}${m}m`;
+  }
+
+  function cancelSleepTimer() {
+    state.sleepTimerDeadline = null;
+    closeModal();
+    showToast('Sleep timer cancelled');
+    const stEl = document.getElementById('sleep-timer-status');
+    if (stEl) stEl.innerText = 'Off · Tap to set';
+  }
+
+  function closeModal() {
+    const modal = document.getElementById('modal-container');
+    modal.classList.remove('open');
+  }
+
+  // Initial Boot
+  window.addEventListener('DOMContentLoaded', () => {
+    switchScreen('home');
+  });
+</script>
+</body>
+</html>

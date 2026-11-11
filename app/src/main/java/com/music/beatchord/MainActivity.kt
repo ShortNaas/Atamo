@@ -527,6 +527,7 @@ private fun BeatChordApp(
 
     val query by viewModel.query.collectAsStateWithLifecycle()
     val libraryState by viewModel.library.collectAsStateWithLifecycle()
+    val librarySongsState by viewModel.librarySongs.collectAsStateWithLifecycle()
     val libraryResults by viewModel.libraryResults.collectAsStateWithLifecycle()
     val lyrics by viewModel.lyrics.collectAsStateWithLifecycle()
     val lyricsSource by viewModel.lyricsSource.collectAsStateWithLifecycle()
@@ -1470,8 +1471,9 @@ private fun BeatChordApp(
                     }
                     if (key == "library_show_all") {
                         libraryShowAll?.let { shelf ->
-                            val allLocalSongs = (libraryState as? com.music.beatchord.data.model.UiState.Success)
-                                ?.data?.librarySongs.orEmpty()
+                            val allLocalSongs = (libraryState as? com.music.beatchord.data.model.UiState.Success)?.data?.librarySongs
+                                ?: (librarySongsState as? com.music.beatchord.data.model.UiState.Success)?.data
+                                ?: emptyList()
                             LibraryCollectionScreen(
                                 shelf = shelf,
                                 localSongs = allLocalSongs,
@@ -1554,10 +1556,16 @@ private fun BeatChordApp(
                         val localState = page.songs
                         val localSongs = (localState as? com.music.beatchord.data.model.UiState.Success)
                             ?.data.orEmpty()
+                        val initialLocalTab = when (page.browseId) {
+                            "local:artists" -> com.music.beatchord.ui.screens.LOCAL_TAB_ARTISTS
+                            "local:albums" -> com.music.beatchord.ui.screens.LOCAL_TAB_ALBUMS
+                            else -> com.music.beatchord.ui.screens.LOCAL_TAB_SONGS
+                        }
                         LocalMusicScreen(
                             songs = localSongs,
                             currentSong = player.song,
                             isPlaying = player.isPlaying,
+                            initialTab = initialLocalTab,
                             onSongClick = { songs, index ->
                                 playFrom(
                                     songs,
@@ -1695,6 +1703,22 @@ private fun BeatChordApp(
                             onLoadMore = viewModel::loadMoreHome,
                             loadingMore = homeLoadingMore,
                             recentlyPlayedLoading = homeRecentlyPlayedLoading,
+                            onShelfHeaderClick = { shelf ->
+                                when (shelf.key) {
+                                    "recently_added", "quick_picks" -> {
+                                        libraryShowAll = shelf
+                                    }
+                                    "artists" -> {
+                                        viewModel.openDetail("local:artists", title = shelf.title)
+                                    }
+                                    "albums" -> {
+                                        viewModel.openDetail("local:albums", title = shelf.title)
+                                    }
+                                    else -> {
+                                        libraryShowAll = shelf
+                                    }
+                                }
+                            },
                         )
                         TAB_EXPLORE -> PlaylistsTabScreen(
                             playlists = localPlaylists,
@@ -3069,7 +3093,8 @@ private fun artistFromSubtitle(subtitle: String?): String =
  * track listing under its own cover and wants the same chrome every other
  * release page gets.
  */
-private fun String?.isDeviceFolder(): Boolean = this == "local:all"
+private fun String?.isDeviceFolder(): Boolean =
+    this == "local:all" || this == "local:artists" || this == "local:albums"
 
 /**
  * How far short of the end a seek is allowed to land.

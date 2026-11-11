@@ -97,6 +97,7 @@ fun LibraryCollectionScreen(
     val isRecentlyPlayed = shelf.key == "recently_played"
     val isRecentlyAdded = shelf.key == "recently_added"
     val isNeverPlayed = shelf.key == "never_played"
+    val isQuickPicks = shelf.key == "quick_picks"
 
     // State for Most Played
     var replayPeriod by remember { mutableStateOf(ReplayPeriod.ALL_TIME) }
@@ -186,6 +187,9 @@ fun LibraryCollectionScreen(
                 localSongs.filter {
                     (playsMap[it.videoId] ?: playsMap[it.localUri] ?: 0) == 0
                 }
+            }
+            isQuickPicks -> {
+                localSongs.shuffled()
             }
             else -> {
                 val videoIds = shelf.items.mapNotNull { it.videoId }.toSet()

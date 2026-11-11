@@ -70,6 +70,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Every track in the Local Music folder, read when the Library source is picked. */
     private val _librarySongs = MutableStateFlow<UiState<List<Song>>>(UiState.Loading)
+    val librarySongs: StateFlow<UiState<List<Song>>> = _librarySongs.asStateFlow()
 
     /**
      * The Library source's answer for the current query: the Local Music
@@ -770,6 +771,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     HomeShelf(
                         title = text(R.string.shelf_recently_added),
                         items = recentlyAdded.map { it.toLocalShelfItem() },
+                        key = "recently_added",
                     )
                 )
             }
@@ -789,7 +791,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 .shuffled()
                 .take(15)
             if (artists.isNotEmpty()) {
-                shelves.add(HomeShelf(title = text(R.string.shelf_artists), items = artists))
+                shelves.add(HomeShelf(title = text(R.string.shelf_artists), items = artists, key = "artists"))
             }
 
             // 3. Albums (shuffled each time app opens)
@@ -807,7 +809,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 .shuffled()
                 .take(15)
             if (albums.isNotEmpty()) {
-                shelves.add(HomeShelf(title = text(R.string.shelf_albums), items = albums))
+                shelves.add(HomeShelf(title = text(R.string.shelf_albums), items = albums, key = "albums"))
             }
 
             // 4. Quick Picks (shuffled each time app opens)
@@ -815,6 +817,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 HomeShelf(
                     title = text(R.string.shelf_quick_picks),
                     items = localSongs.shuffled().take(15).map { it.toLocalShelfItem() },
+                    key = "quick_picks",
                 )
             )
 
@@ -1079,17 +1082,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 artwork = playlist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
             )
         }
-        if (browseId == "local:all") {
+        if (browseId == "local:all" || browseId == "local:artists" || browseId == "local:albums") {
             if (!LocalMediaRepository.hasStoragePermission(context)) {
                 return LocalPage(songs = UiState.Error(text(R.string.storage_required_read)))
             }
             val songs = localSongs()
+            val title = when (browseId) {
+                "local:artists" -> context.getString(R.string.shelf_artists)
+                "local:albums" -> context.getString(R.string.shelf_albums)
+                else -> null
+            }
             return LocalPage(
                 songs = if (songs.isEmpty()) {
                     UiState.Error(text(R.string.no_local_audio_found))
                 } else {
                     UiState.Success(songs)
                 },
+                title = title,
             )
         }
         if (browseId.startsWith("local:artist:")) {

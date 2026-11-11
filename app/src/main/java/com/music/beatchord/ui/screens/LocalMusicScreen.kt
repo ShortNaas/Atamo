@@ -110,9 +110,9 @@ import com.music.beatchord.ui.icons.BeatChordIcons
 import java.util.Locale
 import androidx.compose.ui.res.painterResource
 
-private const val LOCAL_TAB_SONGS = 0
-private const val LOCAL_TAB_ARTISTS = 1
-private const val LOCAL_TAB_ALBUMS = 2
+const val LOCAL_TAB_SONGS = 0
+const val LOCAL_TAB_ARTISTS = 1
+const val LOCAL_TAB_ALBUMS = 2
 
 /**
  * Local Music folder view with three tabs: Songs (default), Artists, Albums.
@@ -145,10 +145,11 @@ fun LocalMusicScreen(
     onCollectionLongPress: ((String, List<Song>) -> Unit)? = null,
     currentSong: Song? = null,
     isPlaying: Boolean = false,
+    initialTab: Int = LOCAL_TAB_SONGS,
     modifier: Modifier = Modifier,
 ) {
     // Which top-level tab is selected.
-    var selectedTab by rememberSaveable { mutableIntStateOf(LOCAL_TAB_SONGS) }
+    var selectedTab by rememberSaveable(initialTab) { mutableIntStateOf(initialTab) }
 
     // Narrows whichever tab is showing — songs by title/artist/album, artists
     // and albums by name. Not saved across process death: a filter left on a

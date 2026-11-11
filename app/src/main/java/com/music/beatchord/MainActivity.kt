@@ -141,6 +141,7 @@ import com.music.beatchord.ui.components.ConfirmationAlert
 import com.music.beatchord.ui.screens.PlaylistsTabScreen
 import com.music.beatchord.ui.screens.LibraryCollectionScreen
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
@@ -1982,6 +1983,15 @@ private fun BeatChordApp(
                         // Only worth surfacing where there's room for it and it won't
                         // be mistaken for a per-page action — Home, at rest.
                         if (!showSettings) {
+                            if (detail == null && libraryShowAll == null && (selectedTab == TAB_HOME || selectedTab == TAB_LIBRARY)) {
+                                IconButton(onClick = { showSettings = true }) {
+                                    Icon(
+                                        Icons.Rounded.Settings,
+                                        contentDescription = stringResource(R.string.settings),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
                             // Only on a Library "Show all" grid: the one thing a
                             // playlist or album card there carries is a title, and
                             // a title is what this orders the grid by.

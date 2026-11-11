@@ -451,7 +451,6 @@ private fun BeatChordApp(
     var libraryShowAll by remember { mutableStateOf<HomeShelf?>(null) }
     /** The section of the open page shown as its own list, by title. */
     var detailActiveShelf by remember { mutableStateOf<String?>(null) }
-    var librarySortMenuOpen by remember { mutableStateOf(false) }
     var showLyricsSources by remember { mutableStateOf(false) }
     var showAppLanguage by remember { mutableStateOf(false) }
     var showTranslationLanguage by remember { mutableStateOf(false) }
@@ -2014,37 +2013,6 @@ private fun BeatChordApp(
                                         contentDescription = stringResource(R.string.settings),
                                         tint = MaterialTheme.colorScheme.onSurface,
                                     )
-                                }
-                            }
-                            // Only on a Library "Show all" grid: the one thing a
-                            // playlist or album card there carries is a title, and
-                            // a title is what this orders the grid by.
-                            if (libraryShowAll != null && detail == null) {
-                                Box {
-                                    IconButton(onClick = { librarySortMenuOpen = true }) {
-                                        Icon(
-                                            Icons.Rounded.Sort,
-                                            contentDescription = stringResource(R.string.sort_library),
-                                            tint = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                    }
-                                    DropdownMenu(
-                                        expanded = librarySortMenuOpen,
-                                        onDismissRequest = { librarySortMenuOpen = false },
-                                    ) {
-                                        LibrarySort.entries.forEach { option ->
-                                            DropdownMenuItem(
-                                                text = { Text(option.localizedLabel()) },
-                                                trailingIcon = if (option == librarySort) {
-                                                    { Icon(Icons.Rounded.Check, contentDescription = null) }
-                                                } else null,
-                                                onClick = {
-                                                    AppSettings.setLibrarySort(option)
-                                                    librarySortMenuOpen = false
-                                                },
-                                            )
-                                        }
-                                    }
                                 }
                             }
                             // Only on an album or playlist page — an artist page

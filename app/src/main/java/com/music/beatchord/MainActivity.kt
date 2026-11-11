@@ -563,6 +563,7 @@ private fun BeatChordApp(
     val librarySort by AppSettings.librarySort.collectAsStateWithLifecycle()
     // Playlists live in the app's own store: nothing about them needs an account.
     val localPlaylists by com.music.beatchord.data.spotify.LocalPlaylistStore.playlists.collectAsStateWithLifecycle()
+    val localFavorites by com.music.beatchord.data.spotify.LocalPlaylistStore.favorites.collectAsStateWithLifecycle()
     // A local playlist's page and the folder listing are snapshots taken when
     // they were opened. Deleting a track, or importing a playlist, changes what
     // belongs on them — so they are taken again whenever the local store or the
@@ -1191,8 +1192,16 @@ private fun BeatChordApp(
             hasNext = player.hasNext,
             repeatMode = player.repeatMode,
             shuffleEnabled = shuffleEnabled,
-            likeStatus = if (com.music.beatchord.data.spotify.LocalPlaylistStore.isFavorite(song)) LikeStatus.LIKE else LikeStatus.INDIFFERENT,
-            onToggleLike = { com.music.beatchord.data.spotify.LocalPlaylistStore.toggleFavorite(song) },
+            likeStatus = remember(localFavorites, song) {
+                if (com.music.beatchord.data.spotify.LocalPlaylistStore.isFavorite(song)) {
+                    LikeStatus.LIKE
+                } else {
+                    LikeStatus.INDIFFERENT
+                }
+            },
+            onToggleLike = {
+                com.music.beatchord.data.spotify.LocalPlaylistStore.toggleFavorite(song)
+            },
             onAddToPlaylist = { playlistTarget = song },
             // The service owns both the queue and the Shuffle state. Keeping
             // the toggle on that side prevents the UI from changing the icon

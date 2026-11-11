@@ -25,6 +25,9 @@ object LocalPlaylistStore {
     private val _playlists = MutableStateFlow<List<LocalPlaylist>>(emptyList())
     val playlists = _playlists.asStateFlow()
 
+    private val _favorites = MutableStateFlow(LocalPlaylist(FAVORITES_ID, FAVORITES_TITLE, emptyList()))
+    val favorites = _favorites.asStateFlow()
+
     fun init(context: Context) {
         prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         load()
@@ -64,6 +67,7 @@ object LocalPlaylistStore {
             if (list.none { it.id == FAVORITES_ID }) {
                 list.add(0, LocalPlaylist(FAVORITES_ID, FAVORITES_TITLE, emptyList()))
             }
+            _favorites.value = list.first { it.id == FAVORITES_ID }
             _playlists.value = list
         }
     }
@@ -72,40 +76,56 @@ object LocalPlaylistStore {
     const val FAVORITES_TITLE = "Favorites"
 
     fun getFavorites(): LocalPlaylist {
-        return getPlaylist(FAVORITES_ID) ?: LocalPlaylist(FAVORITES_ID, FAVORITES_TITLE, emptyList()).also {
+        val fav = getPlaylist(FAVORITES_ID) ?: LocalPlaylist(FAVORITES_ID, FAVORITES_TITLE, emptyList()).also {
             val updated = listOf(it) + _playlists.value.filterNot { p -> p.id == FAVORITES_ID }
+            _favorites.value = it
             _playlists.value = updated
             persist(updated)
         }
+        _favorites.value = fav
+        return fav
     }
 
     fun isFavorite(song: Song): Boolean {
-        val fav = getPlaylist(FAVORITES_ID) ?: return false
-        val key = song.localUri ?: song.videoId
+        val fav = _favorites.value
+        val songUri = song.localUri?.trim()
+        val songId = song.videoId.trim()
+        val title = song.title.trim()
+        val artist = song.artist.trim()
         return fav.songs.any { s ->
-            val sKey = s.localUri ?: s.videoId
-            sKey == key || (s.title.equals(song.title, ignoreCase = true) && s.artist.equals(song.artist, ignoreCase = true))
+            val sUri = s.localUri?.trim()
+            val sId = s.videoId.trim()
+            (songId.isNotEmpty() && sId == songId) ||
+            (songUri != null && sUri != null && sUri == songUri) ||
+            (title.isNotEmpty() && s.title.trim().equals(title, ignoreCase = true) &&
+             (artist.isEmpty() || s.artist.trim().equals(artist, ignoreCase = true)))
         }
     }
 
     fun toggleFavorite(song: Song): Boolean {
         val fav = getFavorites()
-        val key = song.localUri ?: song.videoId
-        val exists = fav.songs.any { s ->
-            val sKey = s.localUri ?: s.videoId
-            sKey == key || (s.title.equals(song.title, ignoreCase = true) && s.artist.equals(song.artist, ignoreCase = true))
+        val songUri = song.localUri?.trim()
+        val songId = song.videoId.trim()
+        val title = song.title.trim()
+        val artist = song.artist.trim()
+        val matcher: (Song) -> Boolean = { s ->
+            val sUri = s.localUri?.trim()
+            val sId = s.videoId.trim()
+            (songId.isNotEmpty() && sId == songId) ||
+            (songUri != null && sUri != null && sUri == songUri) ||
+            (title.isNotEmpty() && s.title.trim().equals(title, ignoreCase = true) &&
+             (artist.isEmpty() || s.artist.trim().equals(artist, ignoreCase = true)))
         }
+        val exists = fav.songs.any(matcher)
         val updatedSongs = if (exists) {
-            fav.songs.filterNot { s ->
-                val sKey = s.localUri ?: s.videoId
-                sKey == key || (s.title.equals(song.title, ignoreCase = true) && s.artist.equals(song.artist, ignoreCase = true))
-            }
+            fav.songs.filterNot(matcher)
         } else {
             listOf(song) + fav.songs
         }
         val updatedFav = fav.copy(songs = updatedSongs)
         val remaining = _playlists.value.filterNot { it.id == FAVORITES_ID }
         val updated = listOf(updatedFav) + remaining
+        _favorites.value = updatedFav
         _playlists.value = updated
         persist(updated)
         return !exists

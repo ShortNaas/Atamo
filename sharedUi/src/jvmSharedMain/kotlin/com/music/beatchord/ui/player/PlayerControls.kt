@@ -1181,16 +1181,27 @@ internal fun ArtistCreditsMarquee(
     color: Color,
     onOpenArtist: (browseId: String?, name: String) -> Unit,
     modifier: Modifier = Modifier,
+    album: String? = null,
+    onOpenAlbum: ((String) -> Unit)? = null,
     enabled: Boolean = true,
     startDelayMillis: Long = 0L,
 ) {
+    val cleanAlbum = album?.trim()?.takeIf { it.isNotBlank() && !it.equals("Unknown Album", ignoreCase = true) }
+    val fullText = if (cleanAlbum != null) "$text • $cleanAlbum" else text
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
     val segments = remember(text, credits) { creditSegments(text, credits) }
 
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         if (!enabled) {
-            CreditLine(segments = segments, style = style, color = color, onOpenArtist = onOpenArtist)
+            CreditLine(
+                segments = segments,
+                album = cleanAlbum,
+                style = style,
+                color = color,
+                onOpenArtist = onOpenArtist,
+                onOpenAlbum = onOpenAlbum,
+            )
             return@Row
         }
         BoxWithConstraints(Modifier.weight(1f, fill = false).clipToBounds()) {
@@ -1198,8 +1209,8 @@ internal fun ArtistCreditsMarquee(
             // Measured as one string, exactly as the single-line version measured
             // it, so the line starts crawling at the same moment and travels the
             // same distance.
-            val layout = remember(text, style, maxWidthPx) {
-                textMeasurer.measure(text = text, style = style, maxLines = 1, softWrap = false)
+            val layout = remember(fullText, style, maxWidthPx) {
+                textMeasurer.measure(text = fullText, style = style, maxLines = 1, softWrap = false)
             }
             val overflowing = layout.size.width > maxWidthPx
             val travelPx = if (overflowing) {
@@ -1209,7 +1220,7 @@ internal fun ArtistCreditsMarquee(
             }
 
             val offsetX = remember { Animatable(0f) }
-            LaunchedEffect(text, travelPx, startDelayMillis) {
+            LaunchedEffect(fullText, travelPx, startDelayMillis) {
                 offsetX.snapTo(0f)
                 if (travelPx <= 0) return@LaunchedEffect
                 val pxPerMs = with(density) { MARQUEE_DP_PER_SEC.dp.toPx() } / 1000f
@@ -1230,10 +1241,24 @@ internal fun ArtistCreditsMarquee(
                     .offset { IntOffset(offsetX.value.roundToInt(), 0) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CreditLine(segments = segments, style = style, color = color, onOpenArtist = onOpenArtist)
+                CreditLine(
+                    segments = segments,
+                    album = cleanAlbum,
+                    style = style,
+                    color = color,
+                    onOpenArtist = onOpenArtist,
+                    onOpenAlbum = onOpenAlbum,
+                )
                 if (overflowing) {
                     Spacer(Modifier.width(MARQUEE_GAP))
-                    CreditLine(segments = segments, style = style, color = color, onOpenArtist = onOpenArtist)
+                    CreditLine(
+                        segments = segments,
+                        album = cleanAlbum,
+                        style = style,
+                        color = color,
+                        onOpenArtist = onOpenArtist,
+                        onOpenAlbum = onOpenAlbum,
+                    )
                 }
             }
         }
@@ -1251,9 +1276,11 @@ internal fun ArtistCreditsMarquee(
 @Composable
 private fun CreditLine(
     segments: List<CreditSegment>,
+    album: String?,
     style: TextStyle,
     color: Color,
     onOpenArtist: (browseId: String?, name: String) -> Unit,
+    onOpenAlbum: ((String) -> Unit)?,
 ) {
     segments.forEach { segment ->
         val credit = segment.credit
@@ -1278,6 +1305,31 @@ private fun CreditLine(
                     // the host resolves it by asking for that exact name and
                     // opening only what answers to it exactly.
                     .clickable { onOpenArtist(credit.browseId, credit.name) }
+            },
+        )
+    }
+    if (album != null) {
+        Text(
+            text = " • ",
+            style = style,
+            color = color,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+        )
+        Text(
+            text = album,
+            style = style,
+            color = color,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+            modifier = if (onOpenAlbum == null) {
+                Modifier
+            } else {
+                Modifier
+                    .clip(LinkPressShape)
+                    .clickable { onOpenAlbum(album) }
             },
         )
     }

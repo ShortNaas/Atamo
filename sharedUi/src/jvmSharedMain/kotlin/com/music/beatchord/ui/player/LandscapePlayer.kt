@@ -407,7 +407,6 @@ internal fun LandscapeCredits(
                     } else {
                         null
                     },
-                    modifier = Modifier.opensPage(song.albumId, onOpenAlbum),
                 )
                 Spacer(Modifier.height(2.dp))
                 ArtistCreditsMarquee(
@@ -415,6 +414,8 @@ internal fun LandscapeCredits(
                     credits = remember(song.artist, song.artists, song.artistId) {
                         artistCredits(song.artist, song.artists, song.artistId)
                     },
+                    album = song.albumName,
+                    onOpenAlbum = onOpenAlbum,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.W500),
                     color = Color.White.copy(alpha = 0.55f),
                     // A title that's also scrolling gets to go first — starting

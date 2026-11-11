@@ -2629,15 +2629,14 @@ fun NowPlayingScreen(
                                         null
                                     },
                                     onOverflowChange = { titleOverflowing = it },
-                                    // Only the tracks that carry an album id lead
-                                    // anywhere; the rest stay plain text.
-                                    modifier = Modifier.opensPage(song.albumId, onOpenAlbum),
                                 )
                                 ArtistCreditsMarquee(
                                     text = song.artist,
                                     credits = remember(song.artist, song.artists, song.artistId) {
                                         artistCredits(song.artist, song.artists, song.artistId)
                                     },
+                                    album = song.albumName,
+                                    onOpenAlbum = onOpenAlbum,
                                     style = MaterialTheme.typography.titleLarge.copy(
                                         fontWeight = FontWeight.W500,
                                         fontSize = 20.sp,

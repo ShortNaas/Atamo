@@ -1226,33 +1226,28 @@ private fun BeatChordApp(
                 songMenuOrigin = null
                 songActions = song
             },
-            onOpenAlbum = { id ->
+            onOpenAlbum = { albumOrId ->
                 dismissPlayer()
+                val browseId = if (albumOrId.startsWith("local:album:")) albumOrId else "local:album:$albumOrId"
+                val albumTitle = song.albumName?.takeIf { it.isNotBlank() } ?: albumOrId
                 viewModel.openDetail(
-                    id,
-                    song.albumName ?: song.title,
+                    browseId,
+                    albumTitle,
                     song.artist,
                     song.thumbnailUrl,
                     BrowseType.ALBUM,
                 )
             },
-            // A credit with a local artist id opens that artist's page straight
-            // away; a credit with none opens nothing, which beats guessing at a
-            // page that belongs to a different act of the same name.
-            //
-            // No artwork: this track's cover isn't the artist's
-            // picture, and the page fills its own in once loaded.
             onOpenArtist = { id, name ->
                 dismissPlayer()
-                if (id != null) {
-                    viewModel.openDetail(
-                        id,
-                        name,
-                        context.getString(R.string.artist),
-                        null,
-                        BrowseType.ARTIST,
-                    )
-                }
+                val browseId = if (id != null && id.startsWith("local:artist:")) id else "local:artist:$name"
+                viewModel.openDetail(
+                    browseId,
+                    name,
+                    context.getString(R.string.artist),
+                    null,
+                    BrowseType.ARTIST,
+                )
             },
             onOpenPlaybackSource = openSource@{
                 val sourceType = song.playbackSourceType ?: PlaybackSourceType.QUEUE
@@ -2365,15 +2360,17 @@ private fun BeatChordApp(
                     playlistTarget = song
                 },
                 onOpenAlbum = { id ->
+                    val browseId = if (id.startsWith("local:album:")) id else "local:album:$id"
                     openPage(
-                        id,
+                        browseId,
                         song.albumName ?: song.title,
                         song.artist,
                         BrowseType.ALBUM,
                     )
                 },
                 onOpenArtist = { id ->
-                    openPage(id, song.artist, context.getString(R.string.artist), BrowseType.ARTIST)
+                    val browseId = if (id.startsWith("local:artist:")) id else "local:artist:${song.artist}"
+                    openPage(browseId, song.artist, context.getString(R.string.artist), BrowseType.ARTIST)
                 },
                 showSleepTimer = fromPlayer,
                 onCopyLog = if (fromPlayer) {

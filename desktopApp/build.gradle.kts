@@ -333,8 +333,8 @@ tasks.named<ProcessResources>("processResources") {
         include("*.dll")
         into("native")
     }
-    // The Automix models, taken from the Android module rather than copied into this one.
-    from(rootProject.file("app/src/main/assets")) {
+    // The Automix models live here only: the Android build dropped them to stay small.
+    from(file("models")) {
         include("*.onnx")
         into("models")
     }

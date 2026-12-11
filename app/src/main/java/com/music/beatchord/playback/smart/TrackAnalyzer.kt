@@ -49,32 +49,8 @@ import java.util.Locale
 @UnstableApi
 class TrackAnalyzer(private val context: Context) {
 
-    private val tracker = BeatTracker(
-        modelPath = { unpackedAsset(BeatTracker.MODEL_ASSET) },
-        inferenceThreads = { AppSettings.automixPerformanceMode.value.inferenceThreads },
-    )
-    private val vocals = VocalTracker(
-        modelPath = { unpackedAsset(VocalTracker.MODEL_ASSET) },
-        inferenceThreads = { AppSettings.automixPerformanceMode.value.inferenceThreads },
-    )
-
-    /**
-     * A model's weights on disk, unpacked from assets the first time they are
-     * asked for.
-     *
-     * ONNX Runtime wants a file it can memory-map, and an asset inside the APK
-     * is not one. This used to live inside each tracker; it moved out when they
-     * became shared with the desktop build, which unpacks from the jar instead.
-     */
-    private fun unpackedAsset(name: String): String {
-        val file = java.io.File(context.filesDir, name)
-        if (!file.exists() || file.length() == 0L) {
-            context.assets.open(name).use { input ->
-                file.outputStream().use { output -> input.copyTo(output) }
-            }
-        }
-        return file.absolutePath
-    }
+    // The Beat This! and open-unmix ONNX models were dropped from the Android build to keep
+    // the APK small: regions carry no beat grid or vocal mask, so Automix reads DSP features only.
 
     /**
      * Resolved on first use, not at construction, for the reason [AnalysisStore]
@@ -243,14 +219,6 @@ class TrackAnalyzer(private val context: Context) {
                 )
             } finally {
                 running.remove(trackId)
-                // The session holds the model's arena and a parsed ONNX graph in native heap for
-                // as long as it is open, which a backgrounded music player cannot justify between
-                // transitions. Released the moment nothing is in flight; reloading costs under a
-                // second against an analysis that already takes several.
-                if (running.isEmpty()) {
-                    tracker.release()
-                    vocals.release()
-                }
             }
         }
     }
@@ -518,15 +486,15 @@ class TrackAnalyzer(private val context: Context) {
         val inputs = regionInputs(stereo, seconds, deriveFeatures)
 
         return Region(
-            grid = inputs.forModel?.let { tracker.track(it, offsetSeconds = actualStart) },
-            vocalMask = features?.let { vocalMask(stereo, it, actualStart) },
+            grid = null,
+            vocalMask = null,
             seconds = seconds,
             features = inputs.derived,
         )
     }
 
     /** A region's model input, and its DSP features when the caller asked for them. */
-    private class RegionInputs(val forModel: FloatArray?, val derived: TrackFeatures.Features?)
+    private class RegionInputs(val derived: TrackFeatures.Features?)
 
     /**
      * Reduces a decoded region to the buffers the models and the DSP actually read.
@@ -541,12 +509,6 @@ class TrackAnalyzer(private val context: Context) {
         deriveFeatures: Boolean,
     ): RegionInputs {
         val mono = FloatArray(stereo.left.size) { index -> (stereo.left[index] + stereo.right[index]) * 0.5f }
-        val forModel = if (abs(stereo.sampleRate - MelSpectrogram.sampleRate) > 1.0) {
-            MelSpectrogram.resample(mono, stereo.sampleRate, MelSpectrogram.sampleRate)
-        } else {
-            mono
-        }
-
         // Derived here rather than by the caller so the mono buffer is still
         // live: handing it back would keep several megabytes reachable for the
         // rest of the analysis, which is the one thing this function exists to
@@ -562,47 +524,7 @@ class TrackAnalyzer(private val context: Context) {
             null
         }
 
-        return RegionInputs(forModel, derived)
-    }
-
-    /**
-     * A vocal-presence value for every point on the energy curve, filled only where the model
-     * actually ran.
-     *
-     * The policy indexes the mask against energy-curve sample times and requires the two to be the
-     * same length, but the model's window is fixed at about 22 seconds, far less than a track. So
-     * the mask is built at full length and filled only over this region.
-     *
-     * Everywhere else stays at [NEUTRAL_VOCAL]. That is not a guess dressed up as data: it sits
-     * below the policy's own VOCAL_ACTIVE_THRESHOLD, so unmeasured material can never trip vocal
-     * logic in either direction.
-     */
-    private fun vocalMask(
-        stereo: AudioDecoder.StereoPcm,
-        features: TrackFeatures.Features,
-        actualStart: Double,
-    ): DoubleArray? {
-        val curve = features.energyCurve
-        if (curve.isEmpty() || !VocalSpectrogram.available) return null
-
-        // The beat model's window is longer than the vocal model's fixed input, so the region is
-        // trimmed rather than handed over whole — [VocalTracker.track] refuses anything wider than
-        // its graph, and refusing is how the tail of every region would otherwise go unmeasured.
-        // Two frames of margin absorb the ±1 sample a rate conversion can land on.
-        val maxSeconds = (VocalTracker.FIXED_FRAMES - 2) * VocalSpectrogram.hop / VocalSpectrogram.sampleRate
-        val maxSamples = (maxSeconds * stereo.sampleRate).toInt().coerceAtMost(stereo.left.size)
-        if (maxSamples <= 0) return null
-        val left = if (maxSamples < stereo.left.size) stereo.left.copyOf(maxSamples) else stereo.left
-        val right = if (maxSamples < stereo.right.size) stereo.right.copyOf(maxSamples) else stereo.right
-
-        val values = vocals.track(left, right, stereo.sampleRate) ?: return null
-
-        val mask = DoubleArray(curve.size) { NEUTRAL_VOCAL }
-        for (index in curve.indices) {
-            val frame = ((curve[index].time - actualStart) * VocalSpectrogram.frameRate).toInt()
-            if (frame in values.indices) mask[index] = values[frame].toDouble()
-        }
-        return mask
+        return RegionInputs(derived)
     }
 
     /**
@@ -633,8 +555,6 @@ class TrackAnalyzer(private val context: Context) {
         restoreAttempted.clear()
         shortDecodes.clear()
         triedRenditions.clear()
-        tracker.release()
-        vocals.release()
     }
 
     private companion object {

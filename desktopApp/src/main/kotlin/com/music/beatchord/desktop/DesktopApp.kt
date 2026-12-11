@@ -21,6 +21,7 @@ import com.music.beatchord.data.model.SearchHistoryEntity
 import com.music.beatchord.ui.LocalPullToRefreshEnabled
 import com.music.beatchord.ui.screens.HomeScreen
 import com.music.beatchord.ui.screens.LibraryScreen
+import com.music.beatchord.ui.screens.SearchPlaylistMatch
 import com.music.beatchord.ui.screens.SearchScreen
 import com.music.beatchord.data.NerdStats
 import com.music.beatchord.playback.PlaybackPosition
@@ -2238,6 +2239,19 @@ fun BeatChordDesktopApp() {
                                     )
                                 }
                             },
+                            playlists = remember(playlists) {
+                                playlists.map { pl ->
+                                    SearchPlaylistMatch(
+                                        id = pl.id,
+                                        title = pl.title,
+                                        trackCount = pl.songs.size,
+                                        thumbnailUrl = pl.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
+                                    )
+                                }
+                            },
+                            onArtistClick = ::openArtist,
+                            onAlbumClick = ::openAlbum,
+                            onPlaylistClick = { id -> playlists.firstOrNull { it.id == id }?.let(::openPlaylist) },
                             onLibrarySongClick = { songs, index ->
                                 songs.getOrNull(index)?.let(::recordSongSearch)
                                 playSongs(

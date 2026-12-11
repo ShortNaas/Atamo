@@ -168,6 +168,7 @@ android {
              * `benchmark` build type below before it ships.
              */
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -196,6 +197,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     packaging {
+        // Compressed in the APK (smaller download) and extracted at install.
+        jniLibs { useLegacyPackaging = true }
         resources {
             // SMBJ's BouncyCastle and jspecify both ship this descriptor.
             excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
@@ -296,11 +299,9 @@ dependencies {
     // ---- Lyrics: HTML scraping (jsoup) is shared's; serialization for its JSON ----
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
 
-    // ---- Automix: on-device beat/downbeat model (Beat This!, MIT-licensed) ----
-    // The full android artifact, not onnxruntime-mobile: mobile only loads .ort
-    // files, which would put an offline conversion step between the model and
-    // the app for a saving that does not matter in a self-distributed APK.
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.28.0")
+    // ---- Automix: no ONNX runtime on Android ----
+    // Beat This! and open-unmix (~30 MB with the runtime) were dropped to keep the
+    // APK small; Automix runs on the DSP analysis alone. Desktop still ships them.
 
     // ---- Casting: Google Cast sender + the route discovery it sits on ----
     // The framework and the router only. media3-cast is left out on purpose:

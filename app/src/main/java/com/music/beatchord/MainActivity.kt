@@ -1771,6 +1771,29 @@ private fun BeatChordApp(
                             // The field is in the top bar; see the bar's accessory.
                             showField = false,
                             libraryResults = libraryResults,
+                            playlists = remember(localPlaylists) {
+                                localPlaylists.map { pl ->
+                                    com.music.beatchord.ui.screens.SearchPlaylistMatch(
+                                        id = pl.id,
+                                        title = pl.title,
+                                        trackCount = pl.songs.size,
+                                        thumbnailUrl = pl.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
+                                    )
+                                }
+                            },
+                            onArtistClick = { artistName ->
+                                viewModel.openDetail("local:artist:$artistName", artistName)
+                            },
+                            onAlbumClick = { albumName ->
+                                viewModel.openDetail("local:album:$albumName", albumName)
+                            },
+                            onPlaylistClick = { playlistId ->
+                                val pl = localPlaylists.firstOrNull { it.id == playlistId }
+                                viewModel.openDetail(
+                                    if (playlistId.startsWith("local:playlist:")) playlistId else "local:playlist:$playlistId",
+                                    pl?.title.orEmpty(),
+                                )
+                            },
                             // The same queue opening the Local Music folder and
                             // tapping the row there would give.
                             onLibrarySongClick = { songs, index ->

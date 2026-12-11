@@ -1,8 +1,10 @@
 package com.music.beatchord.ui.screens
 
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.ContentScale
 import com.music.beatchord.sharedui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -46,6 +51,7 @@ import com.music.beatchord.data.model.Song
 import com.music.beatchord.data.model.UiState
 import com.music.beatchord.data.model.SearchHistoryEntity
 import com.music.beatchord.data.model.EntityType
+import com.music.beatchord.data.model.artworkAt
 import com.music.beatchord.data.model.isSameTrackAs
 import com.music.beatchord.ui.components.MessageState
 import com.music.beatchord.ui.components.PAGE_GUTTER
@@ -98,6 +104,10 @@ fun SearchScreen(
     libraryResults: UiState<List<Song>>? = null,
     /** Files on the device are a running order to play through, not a station seed. */
     onLibrarySongClick: (List<Song>, Int) -> Unit,
+    onArtistClick: ((String) -> Unit)? = null,
+    onAlbumClick: ((String) -> Unit)? = null,
+    onPlaylistClick: ((String) -> Unit)? = null,
+    playlists: List<SearchPlaylistMatch> = emptyList(),
 ) {
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
@@ -144,7 +154,9 @@ fun SearchScreen(
         ) {
             if (query.isBlank()) {
                 if (history.isEmpty()) {
-                    item { MessageState(stringResource(Res.string.search_empty)) }
+                    item {
+                        SearchEmptyState()
+                    }
                 } else {
                     recentSearches(
                         history = history,
@@ -169,16 +181,121 @@ fun SearchScreen(
                     onSongClick = onLibrarySongClick,
                     onSongLongPress = onSongLongPress,
                     onSongSwipe = onSongSwipe,
+                    playlists = playlists,
+                    onArtistClick = onArtistClick,
+                    onAlbumClick = onAlbumClick,
+                    onPlaylistClick = onPlaylistClick,
                 )
             }
         }
     }
 }
 
+data class SearchPlaylistMatch(
+    val id: String,
+    val title: String,
+    val trackCount: Int,
+    val thumbnailUrl: String? = null,
+)
+
+@Composable
+private fun SearchEmptyState() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = PAGE_GUTTER, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Search,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+            modifier = Modifier.size(48.dp),
+        )
+        Spacer(Modifier.height(14.dp))
+        Text(
+            text = stringResource(Res.string.search_local_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = stringResource(Res.string.search_local_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun SearchSectionHeader(title: String, count: Int? = null) {
+    Text(
+        text = if (count != null) "$title ($count)" else title,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = PAGE_GUTTER, top = 16.dp, bottom = 6.dp),
+    )
+}
+
+@Composable
+private fun SearchEntityRow(
+    title: String,
+    subtitle: String,
+    thumbnailUrl: String?,
+    isCircularArt: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val shape = if (isCircularArt) CircleShape else RoundedCornerShape(8.dp)
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(shape)
+                .thumbnailBorder(shape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            AsyncImage(
+                model = thumbnailUrl?.artworkAt(ROW_ART_PX),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                error = painterResource(Res.drawable.ic_logo),
+                fallback = painterResource(Res.drawable.ic_logo),
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 /**
- * The page's answer for [query]: the Local Music folder's tracks that match, as
- * plain song rows. An artist or album hit needs no row of its own — every
- * track under that name matches too, so they are already here.
+ * Searches the Local Music folder across songs, artists, albums, and playlists.
  */
 private fun LazyListScope.librarySearchResults(
     query: String,
@@ -188,6 +305,10 @@ private fun LazyListScope.librarySearchResults(
     onSongClick: (List<Song>, Int) -> Unit,
     onSongLongPress: (Song) -> Unit,
     onSongSwipe: (Song) -> Unit,
+    playlists: List<SearchPlaylistMatch> = emptyList(),
+    onArtistClick: ((String) -> Unit)? = null,
+    onAlbumClick: ((String) -> Unit)? = null,
+    onPlaylistClick: ((String) -> Unit)? = null,
 ) {
     when (results) {
         null -> item(key = "library:empty") {
@@ -195,29 +316,127 @@ private fun LazyListScope.librarySearchResults(
         }
         UiState.Loading -> songListSkeleton(keyPrefix = "skeleton:search:library")
         is UiState.Error -> item(key = "library:error") { MessageState(results.message) }
-        is UiState.Success -> if (results.data.isEmpty()) {
-            item(key = "library:no-match") {
-                MessageState(stringResource(Res.string.search_library_no_results, query))
+        is UiState.Success -> {
+            val allSongs = results.data
+            val q = query.trim()
+
+            // 1. Matching songs
+            val matchingSongs = allSongs.filter {
+                it.title.contains(q, ignoreCase = true) || it.artist.contains(q, ignoreCase = true)
             }
-        } else {
-            val tracks = results.data
-            itemsIndexed(tracks, key = { index, song -> "library_${song.videoId}_$index" }) { index, song ->
-                SongRow(
-                    song = song,
-                    onClick = { onSongClick(tracks, index) },
-                    onLongPress = { onSongLongPress(song) },
-                    onSwipeToQueue = { onSongSwipe(song) },
-                    isCurrent = song.isSameTrackAs(currentSong),
-                    isPlaying = isPlaying && song.isSameTrackAs(currentSong),
-                    searchPlayingStyle = true,
-                    activeTint = PlayingAccent,
-                )
-                if (index < tracks.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outline,
-                    )
+
+            // 2. Matching artists
+            val matchingArtists = allSongs
+                .groupBy { it.artist.trim() }
+                .filter { (artist, _) -> artist.isNotEmpty() && artist.contains(q, ignoreCase = true) }
+                .map { (artist, songs) -> artist to songs }
+
+            // 3. Matching albums
+            val matchingAlbums = allSongs
+                .filter { !it.albumName.isNullOrBlank() }
+                .groupBy { it.albumName!!.trim() }
+                .filter { (album, _) -> album.contains(q, ignoreCase = true) }
+                .map { (album, songs) -> album to songs }
+
+            // 4. Matching playlists
+            val matchingPlaylists = playlists.filter { it.title.contains(q, ignoreCase = true) }
+
+            val totalHits = matchingSongs.size + matchingArtists.size + matchingAlbums.size + matchingPlaylists.size
+            if (totalHits == 0) {
+                item(key = "library:no-match") {
+                    MessageState(stringResource(Res.string.search_library_no_results, query))
+                }
+            } else {
+                // Section 1: Songs
+                if (matchingSongs.isNotEmpty()) {
+                    item(key = "header:songs") {
+                        SearchSectionHeader(title = stringResource(Res.string.search_section_songs), count = matchingSongs.size)
+                    }
+                    itemsIndexed(matchingSongs, key = { index, song -> "search_song_${song.videoId}_$index" }) { index, song ->
+                        SongRow(
+                            song = song,
+                            onClick = { onSongClick(matchingSongs, index) },
+                            onLongPress = { onSongLongPress(song) },
+                            onSwipeToQueue = { onSongSwipe(song) },
+                            isCurrent = song.isSameTrackAs(currentSong),
+                            isPlaying = isPlaying && song.isSameTrackAs(currentSong),
+                            searchPlayingStyle = true,
+                            activeTint = PlayingAccent,
+                        )
+                        if (index < matchingSongs.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
+                                thickness = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outline,
+                            )
+                        }
+                    }
+                }
+
+                // Section 2: Artists
+                if (matchingArtists.isNotEmpty()) {
+                    item(key = "header:artists") {
+                        SearchSectionHeader(title = stringResource(Res.string.artists), count = matchingArtists.size)
+                    }
+                    items(matchingArtists, key = { "search_artist_${it.first}" }) { (artistName, songs) ->
+                        val art = songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl
+                        SearchEntityRow(
+                            title = artistName,
+                            subtitle = pluralStringResource(Res.plurals.search_track_count, songs.size, songs.size),
+                            thumbnailUrl = art,
+                            isCircularArt = true,
+                            onClick = { onArtistClick?.invoke(artistName) },
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outline,
+                        )
+                    }
+                }
+
+                // Section 3: Albums
+                if (matchingAlbums.isNotEmpty()) {
+                    item(key = "header:albums") {
+                        SearchSectionHeader(title = stringResource(Res.string.albums), count = matchingAlbums.size)
+                    }
+                    items(matchingAlbums, key = { "search_album_${it.first}" }) { (albumTitle, songs) ->
+                        val art = songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl
+                        val artist = songs.firstOrNull()?.artist.orEmpty()
+                        SearchEntityRow(
+                            title = albumTitle,
+                            subtitle = artist,
+                            thumbnailUrl = art,
+                            isCircularArt = false,
+                            onClick = { onAlbumClick?.invoke(albumTitle) },
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outline,
+                        )
+                    }
+                }
+
+                // Section 4: Playlists
+                if (matchingPlaylists.isNotEmpty()) {
+                    item(key = "header:playlists") {
+                        SearchSectionHeader(title = stringResource(Res.string.playlists), count = matchingPlaylists.size)
+                    }
+                    items(matchingPlaylists, key = { "search_playlist_${it.id}" }) { pl ->
+                        SearchEntityRow(
+                            title = pl.title,
+                            subtitle = pluralStringResource(Res.plurals.search_track_count, pl.trackCount, pl.trackCount),
+                            thumbnailUrl = pl.thumbnailUrl,
+                            isCircularArt = false,
+                            onClick = { onPlaylistClick?.invoke(pl.id) },
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outline,
+                        )
+                    }
                 }
             }
         }

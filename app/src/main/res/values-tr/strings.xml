@@ -960,15 +960,6 @@
 
 
     <string name="audio_pipeline">Ses Hattı</string>
-    <string name="cast_dialog_title">Cast</string>
-    <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
-    <string name="cast_searching">Looking for devices…</string>
-    <string name="cast_searching_hint">Your phone and the receiver need to be on the same Wi-Fi network.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
-    <string name="cast_stop">Stop casting</string>
-    <string name="cast_track_unsupported">This track can\'t be cast</string>
-    <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
     <string name="audio_pipeline_subtitle">Kod çözücüden çıkışa canlı sinyal yolu</string>
 
     <string name="pipeline_track_info">Parça Bilgisi</string>
@@ -1110,6 +1101,7 @@
     <string name="time_listened">Time Listened</string>
     <string name="no_songs_for_selection">No songs found for this selection</string>
     <string name="playlist_import">Import</string>
+    <string name="playlist_export">Export</string>
     <string name="playlist_imported">Imported %1$s</string>
     <string name="playlist_import_empty">No songs from that playlist are on this device</string>
     <string name="playlist_import_failed">Import failed: %1$s</string>
@@ -1133,4 +1125,80 @@
 
 
 
+    <string name="sleep_timer_custom">Özel</string>
+    <string name="sleep_timer_start">Zamanlayıcıyı başlat</string>
+    <string name="song_action_info">Bilgi</string>
+    <string name="tag_field_title">Başlık</string>
+    <string name="tag_field_artist">Sanatçı</string>
+    <string name="tag_field_album">Albüm</string>
+    <string name="tag_field_album_artist">Albüm sanatçısı</string>
+    <string name="tag_field_composer">Besteci</string>
+    <string name="tag_field_genre">Tür</string>
+    <string name="tag_field_year">Yıl</string>
+    <string name="tag_field_track">Parça numarası</string>
+    <string name="tag_field_disc">Disk numarası</string>
+    <string name="tag_field_comment">Yorum</string>
+    <string name="tag_field_lyrics">Şarkı sözleri</string>
+    <string name="tag_artwork">Kapak</string>
+    <string name="tag_artwork_change">Değiştir</string>
+    <string name="tag_edit_unsupported">.%1$s dosyalarındaki etiketler düzenlenemez</string>
+    <string name="tags_updated">Etiketler güncellendi</string>
+    <string name="tags_update_failed">Etiketler güncellenemedi</string>
+    <string name="file_change_denied">BeatChord\'un bu dosyayı değiştirmesine izin verilmedi</string>
+    <string name="delete_music_title">Müziği sil</string>
+    <string name="delete_music_message">“%1$s” cihazından kalıcı olarak silinsin mi?</string>
+    <string name="music_deleted">“%1$s” silindi</string>
+    <string name="music_delete_failed">“%1$s” silinemedi</string>
+    <string name="move_music_title">Müziği klasöre taşı</string>
+    <string name="move_music_message">“%1$s” için bir klasör seç:</string>
+    <string name="music_moved">%1$s klasörüne taşındı</string>
+    <string name="music_move_failed">Dosya taşınamadı</string>
+    <string name="info_file_name">Dosya adı</string>
+    <string name="info_location">Konum</string>
+    <string name="info_size">Boyut</string>
+    <string name="info_format">Biçim</string>
+    <string name="info_duration">Süre</string>
+    <string name="info_bitrate">Bit hızı</string>
+    <string name="info_sample_rate">Örnekleme hızı</string>
+    <string name="info_bit_depth">Bit derinliği</string>
+    <string name="info_channels">Kanallar</string>
+    <string name="info_lossless">Kayıpsız</string>
+    <string name="info_embedded_artwork">Gömülü kapak</string>
+    <string name="info_date_added">Eklenme tarihi</string>
+    <string name="info_date_modified">Değiştirilme tarihi</string>
+    <string name="info_play_count">Çalınma</string>
+    <string name="info_uri">İçerik URI\'si</string>
+    <string name="yes">Evet</string>
+    <string name="no">Hayır</string>
+    <string name="move_here">Buraya taşı</string>
+    <string name="new_folder">Yeni klasör</string>
+    <string name="folder_name">Klasör adı</string>
+    <string name="shelf_genres">Türler</string>
+    <string name="shelf_favorites">Favoriler</string>
+    <string name="export_playlist">Çalma listesini dışa aktar</string>
+    <string name="export_format_m3u8">VLC, Poweramp, Musicolet, foobar2000, Windows ve çoğu oynatıcı</string>
+    <string name="export_format_pls">Winamp, AIMP ve Clementine</string>
+    <string name="export_format_xspf">VLC, Clementine, Strawberry ve Audacious</string>
+    <string name="export_format_csv">Spotify, Apple Music, YouTube Music, Tidal, Deezer; TuneMyMusic, Soundiiz veya Exportify ile</string>
+    <string name="export_format_txt">Basit bir liste, her satırda bir “Sanatçı - Başlık”</string>
+    <string name="export_format_mpl">Musicolet</string>
+    <string name="playlist_exported">Çalma listesi dışa aktarıldı</string>
+    <string name="playlist_export_failed">Çalma listesi dışa aktarılamadı</string>
+    <plurals name="genre_count">
+        <item quantity="one">%1$d tür</item>
+        <item quantity="other">%1$d tür</item>
+    </plurals>
+    <string name="offline_lyrics">Çevrimdışı mod</string>
+    <string name="offline_lyrics_subtitle">Yalnızca cihazda olan sözler: dosyada, yanındaki .lrc\'de veya daha önce kaydedilmiş. Hiçbir şey indirilmez.</string>
+    <string name="blocklist_short_audio">Kısa sesleri gizle</string>
+    <string name="blocklist_shorter_than">%1$d sn\'den kısa</string>
+    <string name="blocklist_off">Kapalı</string>
+    <string name="blocklist_hidden_folders">Gizli klasörler</string>
+    <string name="blocklist_none">Yok</string>
+    <string name="blocklist_hide_folder">Gizlemek için bir klasöre dokunun</string>
+    <string name="blocklist_show_again">Yeniden göster</string>
+    <plurals name="blocklist_hidden_count">
+        <item quantity="one">%1$d klasör gizli</item>
+        <item quantity="other">%1$d klasör gizli</item>
+    </plurals>
 </resources>

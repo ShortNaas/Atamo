@@ -266,6 +266,9 @@ object AppSettings {
      */
     val syncedLyrics = MutableStateFlow(true)
 
+    /** Offline mode: lyrics only from the file, the saved cache or a .lrc beside it; nothing is fetched. */
+    val offlineLyrics = MutableStateFlow(false)
+
     /** The databases [syncedLyrics] may ask. Empty is the same as off. */
     val lyricsSources = MutableStateFlow(LyricsSource.offered.toSet())
 
@@ -294,23 +297,17 @@ object AppSettings {
 
     // ── Replay ──────────────────────────────────────────────────────────────
 
-    /**
-     * Whether Replay may work out a genre chart.
-     *
-     * Its own switch because it is the one part of Replay that isn't purely
-     * local: everything else on that page is counted on this device and never
-     * leaves it, while a genre has to be looked up by artist name — see
-     * [ArtistFacts][com.music.beatchord.data.stats.ArtistFacts]. Off by default,
-     * because it is the only part of the page that leaves the device; turned on,
-     * it sends an artist's name and nothing else and the genre chart is drawn;
-     * left off, the chart simply isn't drawn.
-     */
-    val replayGenres = MutableStateFlow(false)
 
     // ── Library ─────────────────────────────────────────────────────────────
 
     /** Hides short clips, recorder output and non-music formats from Local Music. */
     val filterNonMusicAudio = MutableStateFlow(true)
+
+    /** Blocklist: audio shorter than this many seconds is hidden (0 = show all). */
+    val minAudioSeconds = MutableStateFlow(30)
+
+    /** Blocklist: folders (absolute paths) whose audio is hidden, subfolders included. */
+    val hiddenFolders = MutableStateFlow<Set<String>>(emptySet())
 
     val localMusicSort = MutableStateFlow(LocalMusicSort.TITLE_ASC)
     val localMusicViewType = MutableStateFlow(LibraryViewType.LIST)
@@ -402,23 +399,18 @@ object AppSettings {
 
     private fun readAll() {
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
-        smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
-        automixPerformanceMode.value = runCatching {
-            AutomixPerformanceMode.valueOf(
-                prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
-            )
-        }.getOrDefault(AutomixPerformanceMode.BALANCED)
-        skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
-        outputPcmMode.value = runCatching {
-            OutputPcmMode.valueOf(
-                prefs.getString(KEY_OUTPUT_PCM_MODE, OutputPcmMode.PCM_16.name)
-                    ?: OutputPcmMode.PCM_16.name,
-            )
-        }.getOrDefault(OutputPcmMode.PCM_16)
-        preferUsbDac.value = prefs.getBoolean(KEY_PREFER_USB_DAC, false)
+        // Automix was removed from Settings: plain crossfade only.
+        smartFadeEnabled.value = false
+        // Automix performance, skip silence, output precision, USB DAC preference
+        // and spatial audio were taken out of Settings; each stays at its default
+        // so a value saved before can't leave one switched on with no way back.
+        automixPerformanceMode.value = AutomixPerformanceMode.BALANCED
+        skipSilence.value = false
+        outputPcmMode.value = OutputPcmMode.PCM_16
+        preferUsbDac.value = false
         loudnessNormalization.value = prefs.getBoolean(KEY_LOUDNESS_NORMALIZATION, true)
         loudnessOffOnSpeaker.value = prefs.getBoolean(KEY_LOUDNESS_OFF_ON_SPEAKER, true)
-        spatialAudio.value = prefs.getBoolean(KEY_SPATIAL_AUDIO, false)
+        spatialAudio.value = false
         equalizerEnabled.value = prefs.getBoolean(KEY_EQ_ENABLED, false)
         equalizerMode.value = runCatching {
             EqualizerMode.valueOf(prefs.getString(KEY_EQ_MODE, null) ?: EqualizerMode.DYNAMIC.name)
@@ -450,26 +442,30 @@ object AppSettings {
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
-        translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
+        // Its picker was removed from Settings: translations follow the app language.
+        translationLanguage.value = ""
         if (highPerformanceMode.value) {
             reduceAnimation.value = false
             reduceDynamicBlur.value = false
         }
         fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, true)
-        legacyMeshGradient.value = prefs.getBoolean(KEY_LEGACY_MESH_GRADIENT, false)
+        // Removed from Settings: always the current gradient.
+        legacyMeshGradient.value = false
         lastPlayerScreen.value = runCatching {
             LastPlayerScreen.valueOf(
                 prefs.getString(KEY_LAST_PLAYER_SCREEN, null) ?: LastPlayerScreen.MAIN.name,
             )
         }.getOrDefault(LastPlayerScreen.MAIN)
         syncedLyrics.value = prefs.getBoolean(KEY_SYNCED_LYRICS, true)
+        offlineLyrics.value = prefs.getBoolean(KEY_OFFLINE_LYRICS, false)
         lyricsSources.value = readLyricsSources()
         lyricsSourceOrder.value = readLyricsSourceOrder()
         prioritizeSyllableSync.value = prefs.getBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, false)
         paxSenixApiKey.value = prefs.getString(KEY_PAXSENIX_API_KEY, "").orEmpty()
         com.music.beatchord.data.lyrics.PaxSenix.setApiKey(paxSenixApiKey.value)
-        replayGenres.value = prefs.getBoolean(KEY_REPLAY_GENRES, false)
         filterNonMusicAudio.value = prefs.getBoolean(KEY_FILTER_NON_MUSIC_AUDIO, true)
+        minAudioSeconds.value = prefs.getInt(KEY_MIN_AUDIO_SECONDS, 30)
+        hiddenFolders.value = prefs.getStringSet(KEY_HIDDEN_FOLDERS, null)?.toSet().orEmpty()
         localMusicSort.value = readLocalMusicSort(KEY_LOCAL_MUSIC_SORT)
         localMusicViewType.value = readLibraryViewType(KEY_LOCAL_MUSIC_VIEW_TYPE)
         homeRecentsViewType.value = readLibraryViewType(KEY_HOME_RECENTS_VIEW_TYPE)
@@ -695,6 +691,11 @@ object AppSettings {
         prefs.edit().putString(KEY_TRANSLATION_LANGUAGE, value).apply()
     }
 
+    fun setOfflineLyrics(value: Boolean) {
+        offlineLyrics.value = value
+        prefs.edit().putBoolean(KEY_OFFLINE_LYRICS, value).apply()
+    }
+
     fun setSyncedLyrics(value: Boolean) {
         syncedLyrics.value = value
         prefs.edit().putBoolean(KEY_SYNCED_LYRICS, value).apply()
@@ -751,7 +752,6 @@ object AppSettings {
         LyricsSource.SIMP_MUSIC,
         LyricsSource.KUGOU,
         LyricsSource.LRCLIB,
-        LyricsSource.MUSIXMATCH,
         LyricsSource.GENIUS,
     )
 
@@ -770,8 +770,14 @@ object AppSettings {
     private fun readLyricsSourceOrder(): List<LyricsSource> {
         val stored = prefs.getString(KEY_LYRICS_SOURCE_ORDER, null)
             ?: return LyricsSource.offered
-        val saved = stored.split(",")
+        var saved = stored.split(",")
             .mapNotNull { name -> LyricsSource.entries.firstOrNull { it.name == name } }
+        // Once: LRCLIB became the first source; an order saved before that gets it on top.
+        if (!prefs.getBoolean(KEY_LRCLIB_FIRST, false)) {
+            saved = listOf(LyricsSource.LRCLIB) + (saved - LyricsSource.LRCLIB)
+            prefs.edit().putBoolean(KEY_LRCLIB_FIRST, true)
+                .putString(KEY_LYRICS_SOURCE_ORDER, saved.joinToString(",") { it.name }).apply()
+        }
         return LyricsSource.ordered(saved)
     }
 
@@ -834,9 +840,15 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LOUDNESS_NORMALIZATION, value).apply()
     }
 
-    fun setReplayGenres(value: Boolean) {
-        replayGenres.value = value
-        prefs.edit().putBoolean(KEY_REPLAY_GENRES, value).apply()
+    fun setMinAudioSeconds(value: Int) {
+        minAudioSeconds.value = value
+        prefs.edit().putInt(KEY_MIN_AUDIO_SECONDS, value).apply()
+    }
+
+    fun setFolderHidden(path: String, hidden: Boolean) {
+        val updated = if (hidden) hiddenFolders.value + path else hiddenFolders.value - path
+        hiddenFolders.value = updated
+        prefs.edit().putStringSet(KEY_HIDDEN_FOLDERS, updated).apply()
     }
 
     fun setFilterNonMusicAudio(value: Boolean) {
@@ -1034,13 +1046,16 @@ object AppSettings {
     private const val KEY_LEGACY_MESH_GRADIENT = "legacy_mesh_gradient"
     private const val KEY_LAST_PLAYER_SCREEN = "last_player_screen"
     private const val KEY_SYNCED_LYRICS = "synced_lyrics"
+    private const val KEY_OFFLINE_LYRICS = "offline_lyrics"
+    private const val KEY_LRCLIB_FIRST = "lyrics_lrclib_first_v1"
     private const val KEY_LYRICS_SOURCES = "lyrics_sources"
     private const val KEY_LYRICS_SOURCES_SEEN = "lyrics_sources_seen"
     private const val KEY_LYRICS_SOURCE_ORDER = "lyrics_source_order"
     private const val KEY_PRIORITIZE_SYLLABLE_SYNC = "prioritize_syllable_sync"
     private const val KEY_PAXSENIX_API_KEY = "paxsenix_api_key"
-    private const val KEY_REPLAY_GENRES = "replay_genres"
     private const val KEY_FILTER_NON_MUSIC_AUDIO = "filter_non_music_audio"
+    private const val KEY_MIN_AUDIO_SECONDS = "min_audio_seconds"
+    private const val KEY_HIDDEN_FOLDERS = "hidden_folders"
     private const val KEY_LOCAL_MUSIC_SORT = "local_music_sort"
     private const val KEY_LIBRARY_SORT = "library_sort"
     private const val KEY_DETAIL_SONG_SORTS = "detail_song_sorts"

@@ -3,6 +3,7 @@ package com.music.beatchord.ui.player
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +39,10 @@ import com.music.beatchord.data.lyrics.LyricLine
 import com.music.beatchord.data.model.Song
 import com.music.beatchord.sharedui.resources.Res
 import com.music.beatchord.sharedui.resources.cancel
+import com.music.beatchord.sharedui.resources.lyrics_delete
+import com.music.beatchord.sharedui.resources.lyrics_edit
+import com.music.beatchord.sharedui.resources.lyrics_edit_line
+import com.music.beatchord.sharedui.resources.lyrics_save
 import com.music.beatchord.sharedui.resources.lyrics_share_pick_limit
 import com.music.beatchord.sharedui.resources.share
 import com.music.beatchord.ui.haptics.Haptic
@@ -289,6 +296,14 @@ internal fun LyricsPickBar(
     onCancel: () -> Unit,
     onShare: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Fix the one picked line's words; null where lyrics can't be edited. */
+    onEdit: (() -> Unit)? = null,
+    /** Remove the picked lines; null where lyrics can't be edited. */
+    onDelete: (() -> Unit)? = null,
+    /** Exactly one line picked, so there is one line to edit. */
+    editEnabled: Boolean = false,
+    /** Something picked, so there is something to delete. */
+    deleteEnabled: Boolean = false,
 ) {
     val haptics = rememberHaptics()
     Row(
@@ -311,6 +326,22 @@ internal fun LyricsPickBar(
                 onCancel()
             },
         )
+        if (onEdit != null) {
+            PickIcon(
+                icon = Icons.Rounded.Edit,
+                label = stringResource(Res.string.lyrics_edit),
+                enabled = editEnabled,
+                onClick = { haptics.play(Haptic.Tap); onEdit() },
+            )
+        }
+        if (onDelete != null) {
+            PickIcon(
+                icon = Icons.Rounded.Delete,
+                label = stringResource(Res.string.lyrics_delete),
+                enabled = deleteEnabled,
+                onClick = { haptics.play(Haptic.Tap); onDelete() },
+            )
+        }
         PickAction(
             label = stringResource(Res.string.share),
             icon = Icons.Rounded.IosShare,
@@ -323,6 +354,53 @@ internal fun LyricsPickBar(
             },
         )
     }
+}
+
+/** Edit / Delete: icon-only, so the bar keeps room for Cancel and Share. */
+@Composable
+private fun PickIcon(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.White.copy(alpha = if (enabled) 0.10f else 0.05f))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(15.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = Color.White.copy(alpha = if (enabled) 0.85f else 0.4f),
+            modifier = Modifier.size(19.dp),
+        )
+    }
+}
+
+/**
+ * The text field for fixing one lyric line. Saving it empty removes the line.
+ */
+@Composable
+internal fun LyricLineEditDialog(initial: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by remember(initial) { mutableStateOf(initial) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.lyrics_edit_line)) },
+        text = {
+            androidx.compose.material3.OutlinedTextField(
+                value = text,
+                onValueChange = { text = it.replace("\n", " ") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { onSave(text.trim()) }) {
+                Text(stringResource(Res.string.lyrics_save))
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+        },
+    )
 }
 
 /**

@@ -12,10 +12,8 @@ import coil3.disk.directory
 import coil3.memory.MemoryCache
 import coil3.request.crossfade
 import com.music.beatchord.data.DebugLog
-import com.music.beatchord.data.lyrics.LyricsTranslation
 import com.music.beatchord.data.settings.AppSettings
 import com.music.beatchord.data.settings.SearchHistory
-import com.music.beatchord.data.stats.ArtistFacts
 import com.music.beatchord.data.stats.ListeningStats
 import com.music.beatchord.playback.LastPlayed
 import com.music.beatchord.ui.player.AndroidPlayerHost
@@ -45,7 +43,6 @@ class BeatChordApplication : Application(), SingletonImageLoader.Factory {
         // The per-app language picker. Full tag (zh-Hant / zh-Hans preserved)
         // so the shared UI resolves the language the listener actually chose.
         migrateScriptOnlyAppLocale()
-        LyricsTranslation.cacheDir = cacheDir
         AppSettings.init(this)
         // Before anything plays a local file: an output that cannot be opened
         // losslessly is gated on this, and the gate reads "no" until it has
@@ -58,7 +55,6 @@ class BeatChordApplication : Application(), SingletonImageLoader.Factory {
         // both live in this process — one owner, one directory.
         ListeningStats.init(this)
         // After AppSettings, whose switch decides whether half of it runs.
-        ArtistFacts.init(this)
         // A sideloaded update is just a new APK over the old one, so app data —
         // including whatever the old build left in the image cache — survives it
         // untouched. Wipe it on the first launch of a higher versionCode so a

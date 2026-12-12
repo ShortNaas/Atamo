@@ -26,8 +26,7 @@ jobs:
 
       - name: Write local.properties
         run: |
-          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
-          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
+          : > local.properties
 
       - run: chmod +x gradlew
 
@@ -94,8 +93,7 @@ jobs:
       - name: Write local.properties
         shell: bash
         run: |
-          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
-          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
+          : > local.properties
 
       - name: CMake version
         run: cmake --version
@@ -140,8 +138,7 @@ jobs:
 
       - name: Write local.properties
         run: |
-          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
-          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
+          : > local.properties
 
       - run: chmod +x gradlew
 
@@ -182,8 +179,6 @@ jobs:
       - name: Write local.properties
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" >> local.properties
-          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
 
       - run: chmod +x gradlew
 

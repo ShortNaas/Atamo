@@ -984,15 +984,6 @@
 
 
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="cast_dialog_title">Cast</string>
-    <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
-    <string name="cast_searching">Looking for devices…</string>
-    <string name="cast_searching_hint">Your phone and the receiver need to be on the same Wi-Fi network.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
-    <string name="cast_stop">Stop casting</string>
-    <string name="cast_track_unsupported">This track can\'t be cast</string>
-    <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
     <string name="audio_pipeline_subtitle">デコーダーから出力までのリアルタイム信号経路</string>
 
     <string name="pipeline_track_info">Track Info</string>
@@ -1132,6 +1123,7 @@
     <string name="time_listened">Time Listened</string>
     <string name="no_songs_for_selection">No songs found for this selection</string>
     <string name="playlist_import">Import</string>
+    <string name="playlist_export">Export</string>
     <string name="playlist_imported">Imported %1$s</string>
     <string name="playlist_import_empty">No songs from that playlist are on this device</string>
     <string name="playlist_import_failed">Import failed: %1$s</string>
@@ -1147,4 +1139,78 @@
 
 
     <string name="chinese_simplified">Chinese (Simplified)</string>
+    <string name="sleep_timer_custom">カスタム</string>
+    <string name="sleep_timer_start">タイマーを開始</string>
+    <string name="song_action_info">情報</string>
+    <string name="tag_field_title">タイトル</string>
+    <string name="tag_field_artist">アーティスト</string>
+    <string name="tag_field_album">アルバム</string>
+    <string name="tag_field_album_artist">アルバムアーティスト</string>
+    <string name="tag_field_composer">作曲者</string>
+    <string name="tag_field_genre">ジャンル</string>
+    <string name="tag_field_year">年</string>
+    <string name="tag_field_track">トラック番号</string>
+    <string name="tag_field_disc">ディスク番号</string>
+    <string name="tag_field_comment">コメント</string>
+    <string name="tag_field_lyrics">歌詞</string>
+    <string name="tag_artwork">アートワーク</string>
+    <string name="tag_artwork_change">変更</string>
+    <string name="tag_edit_unsupported">.%1$s ファイルのタグは編集できません</string>
+    <string name="tags_updated">タグを更新しました</string>
+    <string name="tags_update_failed">タグを更新できませんでした</string>
+    <string name="file_change_denied">BeatChord にこのファイルの変更が許可されませんでした</string>
+    <string name="delete_music_title">曲を削除</string>
+    <string name="delete_music_message">「%1$s」をデバイスから完全に削除しますか？</string>
+    <string name="music_deleted">「%1$s」を削除しました</string>
+    <string name="music_delete_failed">「%1$s」を削除できませんでした</string>
+    <string name="move_music_title">曲をフォルダに移動</string>
+    <string name="move_music_message">「%1$s」の移動先フォルダを選択:</string>
+    <string name="music_moved">%1$s に移動しました</string>
+    <string name="music_move_failed">ファイルを移動できませんでした</string>
+    <string name="info_file_name">ファイル名</string>
+    <string name="info_location">場所</string>
+    <string name="info_size">サイズ</string>
+    <string name="info_format">形式</string>
+    <string name="info_duration">再生時間</string>
+    <string name="info_bitrate">ビットレート</string>
+    <string name="info_sample_rate">サンプルレート</string>
+    <string name="info_bit_depth">ビット深度</string>
+    <string name="info_channels">チャンネル</string>
+    <string name="info_lossless">ロスレス</string>
+    <string name="info_embedded_artwork">埋め込みアートワーク</string>
+    <string name="info_date_added">追加日</string>
+    <string name="info_date_modified">更新日</string>
+    <string name="info_play_count">再生回数</string>
+    <string name="info_uri">コンテンツ URI</string>
+    <string name="yes">はい</string>
+    <string name="no">いいえ</string>
+    <string name="move_here">ここに移動</string>
+    <string name="new_folder">新しいフォルダ</string>
+    <string name="folder_name">フォルダ名</string>
+    <string name="shelf_genres">ジャンル</string>
+    <string name="shelf_favorites">お気に入り</string>
+    <string name="export_playlist">プレイリストをエクスポート</string>
+    <string name="export_format_m3u8">VLC、Poweramp、Musicolet、foobar2000、Windows など多くのプレーヤー</string>
+    <string name="export_format_pls">Winamp、AIMP、Clementine</string>
+    <string name="export_format_xspf">VLC、Clementine、Strawberry、Audacious</string>
+    <string name="export_format_csv">Spotify、Apple Music、YouTube Music、Tidal、Deezer（TuneMyMusic・Soundiiz・Exportify 経由）</string>
+    <string name="export_format_txt">1 行に「アーティスト - タイトル」を 1 つずつ並べたリスト</string>
+    <string name="export_format_mpl">Musicolet</string>
+    <string name="playlist_exported">プレイリストをエクスポートしました</string>
+    <string name="playlist_export_failed">プレイリストをエクスポートできませんでした</string>
+    <plurals name="genre_count">
+        <item quantity="other">%1$d ジャンル</item>
+    </plurals>
+    <string name="offline_lyrics">オフラインモード</string>
+    <string name="offline_lyrics_subtitle">端末にある歌詞のみ：ファイル内、横の .lrc、または以前に保存したもの。何もダウンロードしません。</string>
+    <string name="blocklist_short_audio">短い音声を非表示</string>
+    <string name="blocklist_shorter_than">%1$d 秒未満</string>
+    <string name="blocklist_off">オフ</string>
+    <string name="blocklist_hidden_folders">非表示のフォルダ</string>
+    <string name="blocklist_none">なし</string>
+    <string name="blocklist_hide_folder">フォルダをタップして非表示</string>
+    <string name="blocklist_show_again">再表示</string>
+    <plurals name="blocklist_hidden_count">
+        <item quantity="other">%1$d 個のフォルダを非表示</item>
+    </plurals>
 </resources>

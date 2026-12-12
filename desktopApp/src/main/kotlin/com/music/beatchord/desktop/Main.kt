@@ -4,7 +4,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.music.beatchord.ui.player.PlayerPlatform
 import com.music.beatchord.data.DebugLog
 import com.music.beatchord.data.TrackLog
-import com.music.beatchord.data.lyrics.LyricsTranslation
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,7 +31,6 @@ fun main() {
     DebugLog.sink = DebugLog.Sink { level, tag, message, error ->
         DesktopTrackLog.log("$tag/$level: $message" + (error?.let { " (${it.message})" } ?: ""))
     }
-    LyricsTranslation.cacheDir = DesktopDirs.cacheDir.toFile()
     TrackLog.echo = { level, tag, message, error ->
         DesktopTrackLog.log("$tag/$level: $message" + (error?.let { " (${it.message})" } ?: ""))
     }

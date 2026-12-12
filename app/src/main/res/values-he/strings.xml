@@ -1004,15 +1004,6 @@
 
 
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="cast_dialog_title">Cast</string>
-    <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
-    <string name="cast_searching">Looking for devices…</string>
-    <string name="cast_searching_hint">Your phone and the receiver need to be on the same Wi-Fi network.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
-    <string name="cast_stop">Stop casting</string>
-    <string name="cast_track_unsupported">This track can\'t be cast</string>
-    <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
     <string name="audio_pipeline_subtitle">נתיב האות בזמן אמת, מהמפענח ועד הפלט</string>
 
     <string name="pipeline_track_info">Track Info</string>
@@ -1154,6 +1145,7 @@
     <string name="time_listened">Time Listened</string>
     <string name="no_songs_for_selection">No songs found for this selection</string>
     <string name="playlist_import">Import</string>
+    <string name="playlist_export">Export</string>
     <string name="playlist_imported">Imported %1$s</string>
     <string name="playlist_import_empty">No songs from that playlist are on this device</string>
     <string name="playlist_import_failed">Import failed: %1$s</string>
@@ -1167,4 +1159,80 @@
     <string name="chinese_traditional">Chinese (Traditional)</string>
     <string name="pipeline_pcm_data_rate" translatable="false">PCM Data Rate</string>
     <string name="chinese_simplified">Chinese (Simplified)</string>
+    <string name="sleep_timer_custom">מותאם אישית</string>
+    <string name="sleep_timer_start">הפעלת טיימר</string>
+    <string name="song_action_info">מידע</string>
+    <string name="tag_field_title">כותרת</string>
+    <string name="tag_field_artist">אמן</string>
+    <string name="tag_field_album">אלבום</string>
+    <string name="tag_field_album_artist">אמן האלבום</string>
+    <string name="tag_field_composer">מלחין</string>
+    <string name="tag_field_genre">ז\'אנר</string>
+    <string name="tag_field_year">שנה</string>
+    <string name="tag_field_track">מספר רצועה</string>
+    <string name="tag_field_disc">מספר דיסק</string>
+    <string name="tag_field_comment">הערה</string>
+    <string name="tag_field_lyrics">מילים</string>
+    <string name="tag_artwork">עטיפה</string>
+    <string name="tag_artwork_change">שינוי</string>
+    <string name="tag_edit_unsupported">לא ניתן לערוך תגיות בקובצי .%1$s</string>
+    <string name="tags_updated">התגיות עודכנו</string>
+    <string name="tags_update_failed">לא ניתן היה לעדכן את התגיות</string>
+    <string name="file_change_denied">ל-BeatChord אין הרשאה לשנות את הקובץ הזה</string>
+    <string name="delete_music_title">מחיקת מוזיקה</string>
+    <string name="delete_music_message">למחוק לצמיתות את „%1$s” מהמכשיר?</string>
+    <string name="music_deleted">„%1$s” נמחק</string>
+    <string name="music_delete_failed">לא ניתן היה למחוק את „%1$s”</string>
+    <string name="move_music_title">העברת מוזיקה לתיקייה</string>
+    <string name="move_music_message">בחירת תיקייה עבור „%1$s”:</string>
+    <string name="music_moved">הועבר אל %1$s</string>
+    <string name="music_move_failed">לא ניתן היה להעביר את הקובץ</string>
+    <string name="info_file_name">שם הקובץ</string>
+    <string name="info_location">מיקום</string>
+    <string name="info_size">גודל</string>
+    <string name="info_format">פורמט</string>
+    <string name="info_duration">משך</string>
+    <string name="info_bitrate">קצב סיביות</string>
+    <string name="info_sample_rate">תדר דגימה</string>
+    <string name="info_bit_depth">עומק סיביות</string>
+    <string name="info_channels">ערוצים</string>
+    <string name="info_lossless">ללא אובדן</string>
+    <string name="info_embedded_artwork">עטיפה מוטמעת</string>
+    <string name="info_date_added">תאריך הוספה</string>
+    <string name="info_date_modified">תאריך שינוי</string>
+    <string name="info_play_count">השמעות</string>
+    <string name="info_uri">URI של התוכן</string>
+    <string name="yes">כן</string>
+    <string name="no">לא</string>
+    <string name="move_here">העברה לכאן</string>
+    <string name="new_folder">תיקייה חדשה</string>
+    <string name="folder_name">שם התיקייה</string>
+    <string name="shelf_genres">ז\'אנרים</string>
+    <string name="shelf_favorites">מועדפים</string>
+    <string name="export_playlist">ייצוא פלייליסט</string>
+    <string name="export_format_m3u8">VLC, Poweramp, Musicolet, foobar2000, Windows ורוב הנגנים האחרים</string>
+    <string name="export_format_pls">Winamp, AIMP ו-Clementine</string>
+    <string name="export_format_xspf">VLC, Clementine, Strawberry ו-Audacious</string>
+    <string name="export_format_csv">Spotify, Apple Music, YouTube Music, Tidal, Deezer, דרך TuneMyMusic, Soundiiz או Exportify</string>
+    <string name="export_format_txt">רשימה פשוטה, „אמן - שם” בכל שורה</string>
+    <string name="export_format_mpl">Musicolet</string>
+    <string name="playlist_exported">הפלייליסט יוצא</string>
+    <string name="playlist_export_failed">לא ניתן היה לייצא את הפלייליסט</string>
+    <plurals name="genre_count">
+        <item quantity="one">%1$d ז\'אנר</item>
+        <item quantity="other">%1$d ז\'אנרים</item>
+    </plurals>
+    <string name="offline_lyrics">מצב לא מקוון</string>
+    <string name="offline_lyrics_subtitle">רק מילים שכבר נמצאות במכשיר: בקובץ, בקובץ ‎.lrc לידו או שנשמרו קודם. שום דבר לא יורד.</string>
+    <string name="blocklist_short_audio">הסתרת קטעי שמע קצרים</string>
+    <string name="blocklist_shorter_than">קצר מ-%1$d שנ׳</string>
+    <string name="blocklist_off">כבוי</string>
+    <string name="blocklist_hidden_folders">תיקיות מוסתרות</string>
+    <string name="blocklist_none">אין</string>
+    <string name="blocklist_hide_folder">הקש על תיקייה כדי להסתיר אותה</string>
+    <string name="blocklist_show_again">הצג שוב</string>
+    <plurals name="blocklist_hidden_count">
+        <item quantity="one">תיקייה %1$d מוסתרת</item>
+        <item quantity="other">%1$d תיקיות מוסתרות</item>
+    </plurals>
 </resources>

@@ -983,15 +983,6 @@
 
 
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="cast_dialog_title">Cast</string>
-    <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
-    <string name="cast_searching">Looking for devices…</string>
-    <string name="cast_searching_hint">Your phone and the receiver need to be on the same Wi-Fi network.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
-    <string name="cast_stop">Stop casting</string>
-    <string name="cast_track_unsupported">This track can\'t be cast</string>
-    <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
     <string name="audio_pipeline_subtitle">Jalur sinyal langsung, dari dekoder ke output</string>
 
     <string name="pipeline_track_info">Track Info</string>
@@ -1131,6 +1122,7 @@
     <string name="time_listened">Time Listened</string>
     <string name="no_songs_for_selection">No songs found for this selection</string>
     <string name="playlist_import">Import</string>
+    <string name="playlist_export">Export</string>
     <string name="playlist_imported">Imported %1$s</string>
     <string name="playlist_import_empty">No songs from that playlist are on this device</string>
     <string name="playlist_import_failed">Import failed: %1$s</string>
@@ -1167,4 +1159,79 @@
 
 
     <string name="chinese_simplified">Chinese (Simplified)</string>
+    <string name="sleep_timer_custom">Kustom</string>
+    <string name="sleep_timer_start">Mulai timer</string>
+    <string name="song_action_info">Info</string>
+    <string name="tag_field_title">Judul</string>
+    <string name="tag_field_artist">Artis</string>
+    <string name="tag_field_album">Album</string>
+    <string name="tag_field_album_artist">Artis album</string>
+    <string name="tag_field_composer">Komposer</string>
+    <string name="tag_field_genre">Genre</string>
+    <string name="tag_field_year">Tahun</string>
+    <string name="tag_field_track">Nomor trek</string>
+    <string name="tag_field_disc">Nomor disk</string>
+    <string name="tag_field_comment">Komentar</string>
+    <string name="tag_field_lyrics">Lirik</string>
+    <string name="tag_artwork">Sampul</string>
+    <string name="tag_artwork_change">Ubah</string>
+    <string name="tag_edit_unsupported">Tag pada file .%1$s tidak dapat diedit</string>
+    <string name="tags_updated">Tag diperbarui</string>
+    <string name="tags_update_failed">Tidak dapat memperbarui tag</string>
+    <string name="file_change_denied">BeatChord tidak diizinkan mengubah file ini</string>
+    <string name="delete_music_title">Hapus musik</string>
+    <string name="delete_music_message">Hapus “%1$s” secara permanen dari perangkat Anda?</string>
+    <string name="music_deleted">“%1$s” dihapus</string>
+    <string name="music_delete_failed">Tidak dapat menghapus “%1$s”</string>
+    <string name="move_music_title">Pindahkan musik ke folder</string>
+    <string name="move_music_message">Pilih folder untuk “%1$s”:</string>
+    <string name="music_moved">Dipindahkan ke %1$s</string>
+    <string name="music_move_failed">Tidak dapat memindahkan file</string>
+    <string name="info_file_name">Nama file</string>
+    <string name="info_location">Lokasi</string>
+    <string name="info_size">Ukuran</string>
+    <string name="info_format">Format</string>
+    <string name="info_duration">Durasi</string>
+    <string name="info_bitrate">Bitrate</string>
+    <string name="info_sample_rate">Laju sampel</string>
+    <string name="info_bit_depth">Kedalaman bit</string>
+    <string name="info_channels">Saluran</string>
+    <string name="info_lossless">Lossless</string>
+    <string name="info_embedded_artwork">Sampul tersemat</string>
+    <string name="info_date_added">Tanggal ditambahkan</string>
+    <string name="info_date_modified">Tanggal diubah</string>
+    <string name="info_play_count">Diputar</string>
+    <string name="info_uri">URI konten</string>
+    <string name="yes">Ya</string>
+    <string name="no">Tidak</string>
+    <string name="move_here">Pindahkan ke sini</string>
+    <string name="new_folder">Folder baru</string>
+    <string name="folder_name">Nama folder</string>
+    <string name="shelf_genres">Genre</string>
+    <string name="shelf_favorites">Favorit</string>
+    <string name="export_playlist">Ekspor playlist</string>
+    <string name="export_format_m3u8">VLC, Poweramp, Musicolet, foobar2000, Windows, dan sebagian besar pemutar lain</string>
+    <string name="export_format_pls">Winamp, AIMP, dan Clementine</string>
+    <string name="export_format_xspf">VLC, Clementine, Strawberry, dan Audacious</string>
+    <string name="export_format_csv">Spotify, Apple Music, YouTube Music, Tidal, Deezer, melalui TuneMyMusic, Soundiiz, atau Exportify</string>
+    <string name="export_format_txt">Daftar sederhana, satu “Artis - Judul” per baris</string>
+    <string name="export_format_mpl">Musicolet</string>
+    <string name="playlist_exported">Playlist diekspor</string>
+    <string name="playlist_export_failed">Tidak dapat mengekspor playlist</string>
+    <plurals name="genre_count">
+        <item quantity="one">%1$d genre</item>
+        <item quantity="other">%1$d genre</item>
+    </plurals>
+    <string name="offline_lyrics">Mode offline</string>
+    <string name="offline_lyrics_subtitle">Hanya lirik yang sudah ada di perangkat: di file, di .lrc di sebelahnya, atau yang disimpan sebelumnya. Tidak ada yang diunduh.</string>
+    <string name="blocklist_short_audio">Sembunyikan audio pendek</string>
+    <string name="blocklist_shorter_than">Kurang dari %1$d dtk</string>
+    <string name="blocklist_off">Mati</string>
+    <string name="blocklist_hidden_folders">Folder tersembunyi</string>
+    <string name="blocklist_none">Tidak ada</string>
+    <string name="blocklist_hide_folder">Ketuk folder untuk menyembunyikannya</string>
+    <string name="blocklist_show_again">Tampilkan lagi</string>
+    <plurals name="blocklist_hidden_count">
+        <item quantity="other">%1$d folder disembunyikan</item>
+    </plurals>
 </resources>

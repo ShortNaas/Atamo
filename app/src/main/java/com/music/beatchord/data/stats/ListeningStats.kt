@@ -113,13 +113,15 @@ object ListeningStats {
     private class Cached(
         val period: ReplayPeriod,
         val version: Long,
-        val facts: Int,
         val day: LocalDate,
         val summary: ReplaySummary,
     )
 
     fun init(context: Context) {
+        appContext = context.applicationContext
         directory = File(context.filesDir, DIRECTORY)
+        // The Last.fm genre cache an earlier build kept; genres now come from the files' own tags.
+        File(context.filesDir, "artist_facts.json").delete()
         // Opening a month means reading and parsing it, and the first thing to
         // ask for one is the playback sampler — on the main thread, a few
         // seconds into the first track. Done here instead, it has happened long
@@ -128,6 +130,8 @@ object ListeningStats {
     }
 
     private val ready: Boolean get() = this::directory.isInitialized
+
+    private lateinit var appContext: Context
 
     // ── Writing ─────────────────────────────────────────────────────────────
 
@@ -185,11 +189,6 @@ object ListeningStats {
             // headline act puts a guest verse on a chart of what someone
             // listens to.
             primaryArtist(song.artist)?.let { name ->
-                // Asked here rather than in the recorder, because here is where
-                // the credit has already been reduced to a person: asking about
-                // "Cheema Y & Gur Sidhu" gets a picture of nobody and a genre of
-                // nothing.
-                ArtistFacts.noticed(name)
                 val artist = bucket.artists.getOrPut(name.lowercase(Locale.ROOT)) {
                     NameEntry(name = name, art = song.thumbnailUrl)
                 }
@@ -300,22 +299,24 @@ object ListeningStats {
     suspend fun summary(period: ReplayPeriod): ReplaySummary = withContext(Dispatchers.IO) {
         flushAndAwait()
         val today = LocalDate.now()
-        val facts = ArtistFacts.revision.value
         // Every input to the merge, so the cache cannot be stale: which months
-        // are on disk and what is in them ([version]), what is known about the
-        // artists in them, which period was asked for, and — because "this
+        // are on disk and what is in them ([version]), which period was asked
+        // for, and — because "this
         // month" and "this year" are relative — what day it is. Opening the
         // Library tab asks for this, so it is asked often and usually for an
         // answer that has not changed.
         cached?.takeIf {
-            it.period == period && it.version == version && it.facts == facts && it.day == today
+            it.period == period && it.version == version && it.day == today
         }?.let { return@withContext it.summary }
 
         val merged = MergedBucket()
         months().filter { period.covers(it, today) }
             .forEach { month -> read(month.toString())?.let(merged::add) }
-        merged.toSummary(period, today).also {
-            cached = Cached(period, version, facts, today, it)
+        // Read on a miss only: one MediaStore query, and a play (which bumps
+        // [version]) is what usually brings new genres into the chart anyway.
+        val genres = if (this@ListeningStats::appContext.isInitialized) TrackGenres.byTrack(appContext) else emptyMap()
+        merged.toSummary(period, today, genres).also {
+            cached = Cached(period, version, today, it)
         }
     }
 
@@ -429,63 +430,6 @@ object ListeningStats {
         }
     }
 
-    /**
-     * Ingests historical play records from Musicolet (DB_SONGS_LOG / PCs_* tables)
-     * directly into the corresponding calendar buckets.
-     */
-    fun importMusicoletRecords(records: List<com.music.beatchord.data.musicolet.MusicoletSongRecord>) {
-        if (!ready || records.isEmpty()) return
-        synchronized(lock) {
-            val now = System.currentTimeMillis()
-            val today = LocalDate.now()
-
-            records.forEach { record ->
-                if (record.totalPlays <= 0 && record.weeklyPlays <= 0 && record.monthlyPlays <= 0) return@forEach
-                val epoch = if (record.lastPlayedEpochMs > 0) record.lastPlayedEpochMs else now
-                val at = Instant.ofEpochMilli(epoch).atZone(ZoneId.systemDefault())
-                val bucket = bucketFor(YearMonth.from(at))
-
-                val id = record.path.ifBlank { "${record.title}:${record.artist}" }
-                val track = bucket.tracks.getOrPut(id) {
-                    TrackEntry(
-                        id = id,
-                        title = record.title,
-                        artist = record.artist,
-                        album = record.album,
-                        art = null,
-                    )
-                }
-                val estMs = if (record.durationMs > 0) record.durationMs * record.totalPlays else 180_000L * record.totalPlays
-                track.ms = maxOf(track.ms, estMs)
-                track.plays = maxOf(track.plays, record.totalPlays)
-                track.last = maxOf(track.last, epoch)
-
-                // Lead artist
-                primaryArtist(record.artist)?.let { name ->
-                    ArtistFacts.noticed(name)
-                    val artist = bucket.artists.getOrPut(name.lowercase(Locale.ROOT)) {
-                        NameEntry(name = name, art = null)
-                    }
-                    artist.ms = maxOf(artist.ms, estMs)
-                    artist.plays = maxOf(artist.plays, record.totalPlays)
-                }
-
-                // Album
-                record.album?.takeIf { it.isNotBlank() }?.let { albumName ->
-                    val key = albumKey(albumName, record.artist)
-                    val alb = bucket.albums.getOrPut(key) {
-                        NameEntry(name = albumName, sub = record.artist, art = null)
-                    }
-                    alb.ms = maxOf(alb.ms, estMs)
-                    alb.plays = maxOf(alb.plays, record.totalPlays)
-                }
-            }
-            dirty = true
-            version++
-            cached = null
-            flush()
-        }
-    }
 
     suspend fun getRecentPlayedTracks(): List<Pair<Song, Long>> = withContext(Dispatchers.IO) {
         flushAndAwait()
@@ -597,7 +541,7 @@ object ListeningStats {
             if (earliest == null || bucket.month < earliest!!) earliest = bucket.month
         }
 
-        fun toSummary(period: ReplayPeriod, today: LocalDate): ReplaySummary {
+        fun toSummary(period: ReplayPeriod, today: LocalDate, trackGenres: Map<String, List<String>>): ReplaySummary {
             val startOfWeek = today.minusDays((today.dayOfWeek.value - 1).toLong())
             val startOfWeekEpochMs = startOfWeek.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
             val candidateTracks = if (period == ReplayPeriod.THIS_WEEK) {
@@ -625,20 +569,15 @@ object ListeningStats {
                         plays = it.plays,
                     )
                 }
-            // The artist's own picture and page where one has been found, and
-            // the track's sleeve where one hasn't -- see [ArtistFacts]. Resolved
-            // here rather than stored in the bucket because it is a fact about
-            // the artist, not about the evening they were played on: written
-            // into every month it would freeze at whatever was known the first
-            // time they came up, and be missing from every month before that.
+            // Each artist is shown with the sleeve of a track of theirs.
             val rankedArtists = artists.values
                 .sortedWith(compareByDescending<NameEntry> { it.ms }.thenByDescending { it.plays })
                 .map {
                     RankedEntry(
                         title = it.name,
                         subtitle = it.sub,
-                        artworkUrl = ArtistFacts.imageFor(it.name) ?: it.art,
-                        browseId = it.id ?: ArtistFacts.browseIdFor(it.name),
+                        artworkUrl = it.art,
+                        browseId = it.id,
                         ms = it.ms,
                         plays = it.plays,
                     )
@@ -647,26 +586,20 @@ object ListeningStats {
                 .sortedWith(compareByDescending<NameEntry> { it.ms }.thenByDescending { it.plays })
                 .map { RankedEntry(it.name, it.sub, it.art, it.id, it.ms, it.plays) }
 
-            // Genres are derived rather than stored — see [ArtistFacts]. An
-            // artist with no tag yet simply doesn't vote, which is why this can
-            // be an empty list on a page whose other charts are full.
+            // Each track votes for the genres in its own tag, weighted by how
+            // long it played. Spellings merge case-insensitively, shown as first seen.
             val genreMs = LinkedHashMap<String, Long>()
             val genrePlays = LinkedHashMap<String, Int>()
             val genreArt = LinkedHashMap<String, String?>()
-            rankedArtists.forEach { artist ->
-                ArtistFacts.genresFor(artist.title).forEach { genre ->
-                    genreMs[genre] = (genreMs[genre] ?: 0L) + artist.ms
-                    genrePlays[genre] = (genrePlays[genre] ?: 0) + artist.plays
-                    if (genreArt[genre] == null) genreArt[genre] = artist.artworkUrl
+            val genreName = HashMap<String, String>()
+            tracks.values.sortedByDescending { it.ms }.forEach { track ->
+                trackGenres[track.id]?.forEach { tagged ->
+                    val genre = genreName.getOrPut(tagged.lowercase(Locale.ROOT)) { tagged }
+                    genreMs[genre] = (genreMs[genre] ?: 0L) + track.ms
+                    genrePlays[genre] = (genrePlays[genre] ?: 0) + track.plays
+                    if (genreArt[genre] == null) genreArt[genre] = track.art
                 }
             }
-            // Anything still missing a picture is asked about now, so opening
-            // the page is a second way for these to fill in — the first being
-            // playing the music, which is no help to someone who has just
-            // installed a build that started collecting them.
-            rankedArtists.take(ARTISTS_TO_RESOLVE)
-                .filter { it.artworkUrl == null || it.browseId == null }
-                .forEach { ArtistFacts.noticed(it.title) }
 
             val rankedGenres = genreMs.entries
                 .sortedByDescending { it.value }
@@ -766,9 +699,6 @@ object ListeningStats {
 
     private const val TAG = "BeatChordListening"
     private const val DIRECTORY = "listening"
-
-    /** How far down the artist chart a page opening will send lookups for. */
-    private const val ARTISTS_TO_RESOLVE = 15
 
     /** Three years, which is longer than "all time" means to most people. */
     private const val KEEP_MONTHS = 36

@@ -82,6 +82,9 @@ object LocalMediaRepository {
         )
 
         val filterNonMusic = AppSettings.filterNonMusicAudio.value
+        val minAudioMs = AppSettings.minAudioSeconds.value * 1000L
+        // Trailing slash so hiding /Music/a leaves /Music/ab alone.
+        val hidden = AppSettings.hiddenFolders.value.map { it.trimEnd('/') + "/" }
         val selection = if (filterNonMusic) {
             buildString {
                 append("${MediaStore.Audio.Media.IS_MUSIC} != 0")
@@ -105,7 +108,7 @@ object LocalMediaRepository {
             "${MediaStore.Audio.Media.IS_MUSIC} != 0"
         }
         val selectionArgs = if (filterNonMusic) {
-            arrayOf(MIN_LOCAL_MUSIC_DURATION_MS.toString())
+            arrayOf(minAudioMs.toString())
         } else {
             null
         }
@@ -142,7 +145,10 @@ object LocalMediaRepository {
                     val durationMs = cursor.getLong(durationCol)
                     val path = cursor.getString(dataCol)
 
-                    if (filterNonMusic && !isEligibleLocalMusic(durationMs, displayName, path)) continue
+                    if (filterNonMusic && !isEligibleLocalMusic(durationMs, displayName, path, minAudioMs)) continue
+                    // The blocklist applies with or without the non-music filter.
+                    if (durationMs in 1 until minAudioMs) continue
+                    if (path != null && hidden.any { path.startsWith(it) }) continue
                     if (!isInSelectedFolder(path, AppSettings.localMusicFolderUri.value)) continue
 
                     val contentUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id).toString()
@@ -172,8 +178,17 @@ object LocalMediaRepository {
             }
         }.onFailure { Log.w(TAG, "Failed scanning device local music: ${it.message}") }
 
+        if (songs.isNotEmpty()) albumByUri = songs.mapNotNull { s -> s.albumName?.let { s.videoId to it } }.toMap()
         songs
     }
+
+    /**
+     * Album of each scanned track, by content URI. Songs kept elsewhere (favorites,
+     * listening history, a restored queue) can lack it; the player fills it from here.
+     */
+    @Volatile private var albumByUri: Map<String, String> = emptyMap()
+
+    fun albumOf(uri: String): String? = albumByUri[uri]
 
     /** Human-readable path for the folder setting without exposing provider internals. */
     fun selectedFolderLabel(treeUri: String): String? = selectedFolder(treeUri)?.label
@@ -214,8 +229,13 @@ object LocalMediaRepository {
      * sounds, voice notes and recorder output. Keep this second gate independent
      * of scanner metadata so the same bad rows stay out across Android vendors.
      */
-    internal fun isEligibleLocalMusic(durationMs: Long, displayName: String, path: String?): Boolean {
-        if (durationMs in 1 until MIN_LOCAL_MUSIC_DURATION_MS) return false
+    internal fun isEligibleLocalMusic(
+        durationMs: Long,
+        displayName: String,
+        path: String?,
+        minDurationMs: Long = MIN_LOCAL_MUSIC_DURATION_MS,
+    ): Boolean {
+        if (durationMs in 1 until minDurationMs) return false
 
         val fileName = path?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
             ?: displayName

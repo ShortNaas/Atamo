@@ -58,4 +58,9 @@ kotlin {
 android {
     namespace = "com.music.beatchord.shared"
     compileSdk = 36
+    // Without a minSdk the merger treats this library as pre-API-4 and silently
+    // adds READ_PHONE_STATE (and the old storage permissions) to the app.
+    defaultConfig {
+        minSdk = 26
+    }
 }

@@ -326,8 +326,7 @@ private fun LazyListScope.librarySearchResults(
             }
 
             // 2. Matching artists
-            val matchingArtists = allSongs
-                .groupBy { it.artist.trim() }
+            val matchingArtists = com.music.beatchord.data.model.ArtistCredits.index(allSongs)
                 .filter { (artist, _) -> artist.isNotEmpty() && artist.contains(q, ignoreCase = true) }
                 .map { (artist, songs) -> artist to songs }
 

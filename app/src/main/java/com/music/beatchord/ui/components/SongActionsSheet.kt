@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlaylistRemove
 import androidx.compose.material.icons.rounded.Tune
@@ -39,7 +40,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -118,6 +123,8 @@ fun SongActionsSheet(
     onDeleteMusic: (() -> Unit)? = null,
     onMoveMusic: (() -> Unit)? = null,
     onEditTags: (() -> Unit)? = null,
+    /** Shows everything known about the file. */
+    onShowInfo: (() -> Unit)? = null,
 ) {
     var pickingSleepTimer by remember { mutableStateOf(false) }
     val menu = presentation == SongActionsPresentation.Menu
@@ -229,6 +236,9 @@ fun SongActionsSheet(
         // the one row here nobody reaches for by accident.
         onCopyLog?.let {
             ActionRow(Icons.Rounded.BugReport, stringResource(R.string.copy_log), accent = palette.accent, onClick = it)
+        }
+        onShowInfo?.let {
+            ActionRow(Icons.Rounded.Info, stringResource(R.string.song_action_info), accent = palette.accent, onClick = it)
         }
     }
 
@@ -435,6 +445,36 @@ private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
             ) {
                 SleepTimer.start(minutes)
                 onBack()
+            }
+        }
+        var customOpen by remember { mutableStateOf(false) }
+        var customMinutes by remember { mutableFloatStateOf((chosen ?: 20).toFloat()) }
+        SleepOption(
+            label = stringResource(R.string.sleep_timer_custom),
+            selected = chosen != null && chosen !in SleepTimer.PRESETS,
+            accent = palette.accent,
+        ) { customOpen = !customOpen }
+        if (customOpen) {
+            val picked = customMinutes.toInt()
+            Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp)) {
+                Text(
+                    text = pluralStringResource(R.plurals.minute_count, picked, picked),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.accent,
+                )
+                Slider(
+                    value = customMinutes,
+                    onValueChange = { customMinutes = it },
+                    valueRange = 1f..240f,
+                    colors = SliderDefaults.colors(thumbColor = palette.accent, activeTrackColor = palette.accent),
+                )
+                TextButton(
+                    onClick = {
+                        SleepTimer.start(picked)
+                        onBack()
+                    },
+                    modifier = Modifier.align(Alignment.End),
+                ) { Text(stringResource(R.string.sleep_timer_start), color = palette.accent) }
             }
         }
         if (chosen != null || afterTrack) {

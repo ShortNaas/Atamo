@@ -12,13 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.beatchord.data.lyrics.LyricLine
-import com.music.beatchord.data.lyrics.LyricsTranslation
 import com.music.beatchord.data.model.Song
 import com.music.beatchord.data.settings.AppSettings
 import com.music.beatchord.data.settings.LastPlayerScreen
 import com.music.beatchord.playback.AudioOutputStatus
 import com.music.beatchord.playback.AudioRouting
-import com.music.beatchord.playback.cast.CastController
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -73,24 +71,15 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     // Lazy, all three: the player is not the first thing the process does, and
     // none of these objects should be woken for a launch that never opens it.
-    override val volume: SystemVolume by lazy { CastAwareVolume(MusicStreamVolume(app), scope) }
+    override val volume: SystemVolume by lazy { MusicStreamVolume(app) }
 
     @Composable
-    override fun rememberAudioOutputs(): List<AudioOutputDevice> {
-        val outputs = rememberAndroidAudioOutputs()
-        val cast by CastController.state.collectAsStateWithLifecycle()
-        // While a receiver is the speaker no output of this phone is the one
-        // playing, so none of them is lit; the Cast row is.
-        return if (cast.casting) outputs.map { it.copy(isActive = false) } else outputs
-    }
+    override fun rememberAudioOutputs(): List<AudioOutputDevice> = rememberAndroidAudioOutputs()
 
     @Composable
     override fun rememberOutputPicker(onOpen: () -> Unit): () -> Unit = rememberAndroidOutputPicker(onOpen)
 
     override fun selectAudioOutput(id: Int?) {
-        // Picking an output of this phone is picking this phone: the receiver
-        // is let go of, and the music carries on here if it was playing.
-        if (CastController.state.value.casting) CastController.disconnect(resumeHere = true)
         AudioRouting.select(id)
     }
 
@@ -104,38 +93,17 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         trackId: String,
         lines: List<LyricLine>,
         targetLanguageTag: String,
-    ): LyricsTranslationResult =
-        when (val result = LyricsTranslation.translate(trackId, lines, targetLanguageTag)) {
-            is LyricsTranslation.Result.Translated -> LyricsTranslationResult.Translated(result.lines)
-            is LyricsTranslation.Result.SameLanguage -> LyricsTranslationResult.SameLanguage(result.language)
-            LyricsTranslation.Result.Unavailable -> LyricsTranslationResult.Unavailable
-        }
+    ): LyricsTranslationResult = LyricsTranslationResult.Unavailable // offline: only lyrics may use the network
 
     override suspend fun romanizeLyrics(
         trackId: String,
         lines: List<LyricLine>,
         targetLanguageTag: String,
-    ): LyricsRomanizationResult =
-        when (val result = LyricsTranslation.romanize(trackId, lines, targetLanguageTag)) {
-            is LyricsTranslation.RomanizationResult.Romanized -> LyricsRomanizationResult.Romanized(result.lines)
-            LyricsTranslation.RomanizationResult.AlreadyRomanized -> LyricsRomanizationResult.AlreadyRomanized
-            LyricsTranslation.RomanizationResult.Unavailable -> LyricsRomanizationResult.Unavailable
-        }
+    ): LyricsRomanizationResult = LyricsRomanizationResult.Unavailable
 
     override fun showMessage(message: String) {
         main.post { Toast.makeText(app, message, Toast.LENGTH_SHORT).show() }
     }
-
-    override val castState: StateFlow<CastUi> by lazy {
-        CastController.ensureStarted(app)
-        CastController.state
-            .map { CastUi(supported = it.supported, connectedName = it.connectedName, connecting = it.connecting) }
-            .stateIn(scope, SharingStarted.Eagerly, CastUi())
-    }
-
-    @Composable
-    override fun CastDialog(hazeState: HazeState, onDismiss: () -> Unit) =
-        com.music.beatchord.ui.components.CastDialog(hazeState = hazeState, onDismiss = onDismiss)
 
     @Composable
     override fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDismiss: () -> Unit) =
@@ -175,29 +143,6 @@ private fun AudioOutputStatus.Snapshot.toOutputFormat(): OutputFormatUi {
         else -> (actualSampleRateHz ?: 0) > 48_000
     }
     return OutputFormatUi(summary = summary, carriesHiRes = carriesHiRes)
-}
-
-/**
- * The volume bar's level: the receiver's while the music is on one, the music
- * stream's otherwise. The two are different numbers on different devices, and
- * the bar must never show one while moving the other.
- */
-private class CastAwareVolume(
-    private val system: SystemVolume,
-    scope: CoroutineScope,
-) : SystemVolume {
-    override val level: StateFlow<Float> = combine(
-        system.level,
-        CastController.volume,
-        CastController.state.map { it.casting },
-    ) { phone, receiver, casting -> if (casting) receiver else phone }
-        .stateIn(scope, SharingStarted.Eagerly, system.level.value)
-
-    override fun set(level: Float) {
-        if (CastController.state.value.casting) CastController.setVolume(level) else system.set(level)
-    }
-
-    override fun refresh() = system.refresh()
 }
 
 /**

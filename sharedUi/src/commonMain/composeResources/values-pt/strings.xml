@@ -15,10 +15,6 @@
     <string name="autoplay_queue_description">Música semelhante, selecionada para tocar a seguir</string>
     <string name="bit_depth">%1$d-bit</string>
     <string name="cancel">Cancelar</string>
-    <string name="cast">Cast</string>
-    <string name="cast_casting">Casting</string>
-    <string name="cast_connecting">Connecting…</string>
-    <string name="cast_row_subtitle">Chromecast and Google Cast speakers</string>
     <string name="channel_count">%1$d canais</string>
     <string name="choose_lyrics_provider">Escolher provedor de letras</string>
     <string name="clear">Limpar</string>
@@ -186,4 +182,8 @@
     <string name="search_library_empty">Pesquise as músicas da sua pasta de Música local.</string>
     <string name="search_library_hint">Músicas, artistas e álbuns</string>
     <string name="search_library_no_results">Nada na Música local corresponde a “%1$s”.</string>
+    <string name="lyrics_edit">Editar</string>
+    <string name="lyrics_delete">Excluir</string>
+    <string name="lyrics_edit_line">Editar linha</string>
+    <string name="lyrics_save">Salvar</string>
 </resources>

@@ -15,10 +15,6 @@
     <string name="autoplay_queue_description">次に再生される、似た曲</string>
     <string name="bit_depth">%1$dビット</string>
     <string name="cancel">キャンセル</string>
-    <string name="cast">Cast</string>
-    <string name="cast_casting">Casting</string>
-    <string name="cast_connecting">Connecting…</string>
-    <string name="cast_row_subtitle">Chromecast and Google Cast speakers</string>
     <string name="channel_count">%1$dch</string>
     <string name="choose_lyrics_provider">歌詞の提供元を選択</string>
     <string name="clear">消去</string>
@@ -186,4 +182,8 @@
     <string name="search_library_empty">ローカル音楽フォルダ内の曲を検索します。</string>
     <string name="search_library_hint">曲・アーティスト・アルバム</string>
     <string name="search_library_no_results">ローカル音楽に「%1$s」に一致するものはありません。</string>
+    <string name="lyrics_edit">編集</string>
+    <string name="lyrics_delete">削除</string>
+    <string name="lyrics_edit_line">行を編集</string>
+    <string name="lyrics_save">保存</string>
 </resources>

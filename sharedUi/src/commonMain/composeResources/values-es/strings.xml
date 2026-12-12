@@ -15,10 +15,6 @@
     <string name="autoplay_queue_description">Música similar elegida para reproducirse a continuación</string>
     <string name="bit_depth">%1$d bits</string>
     <string name="cancel">Cancelar</string>
-    <string name="cast">Cast</string>
-    <string name="cast_casting">Casting</string>
-    <string name="cast_connecting">Connecting…</string>
-    <string name="cast_row_subtitle">Chromecast and Google Cast speakers</string>
     <string name="channel_count">%1$d canales</string>
     <string name="choose_lyrics_provider">Elegir proveedor de letras</string>
     <string name="clear">Borrar</string>
@@ -186,4 +182,8 @@
     <string name="search_library_empty">Busca las canciones de tu carpeta de Música local.</string>
     <string name="search_library_hint">Canciones, artistas y álbumes</string>
     <string name="search_library_no_results">Nada en Música local coincide con “%1$s”.</string>
+    <string name="lyrics_edit">Editar</string>
+    <string name="lyrics_delete">Eliminar</string>
+    <string name="lyrics_edit_line">Editar línea</string>
+    <string name="lyrics_save">Guardar</string>
 </resources>

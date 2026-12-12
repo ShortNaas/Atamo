@@ -10,7 +10,6 @@ import android.media.AudioManager
 import android.media.MediaMetadataRetriever
 import android.media.audiofx.AudioEffect
 import android.net.Uri
-import android.widget.Toast
 import android.os.Bundle
 import android.os.Handler
 import android.os.SystemClock
@@ -18,8 +17,6 @@ import com.music.beatchord.data.TelemetryProvenance
 import com.music.beatchord.playback.audio.usb.UsbDirectManager
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.common.DeviceInfo
-import androidx.media3.common.FlagSet
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
@@ -62,10 +59,6 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.guava.future
 import com.music.beatchord.playback.audio.DspChain
-import com.music.beatchord.playback.cast.CastController
-import com.music.beatchord.playback.cast.CastPlayback
-import com.music.beatchord.playback.cast.CastSink
-import com.music.beatchord.playback.cast.CastStream
 import com.music.beatchord.playback.audio.PrecisionAudioSink
 import com.music.beatchord.playback.dsd.DsdExtractorsFactory
 import com.music.beatchord.playback.audio.DirectAudioProbe
@@ -109,7 +102,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CopyOnWriteArraySet
 
 
 /** Session command used by the media notification's and the 4×1 widget's Favorite button. */
@@ -117,6 +109,9 @@ const val ACTION_TOGGLE_FAVORITE = "com.music.beatchord.action.TOGGLE_FAVORITE"
 
 /** Session command used by the media notification's and the 4×1 widget's Shuffle button. */
 const val ACTION_TOGGLE_SHUFFLE = "com.music.beatchord.action.TOGGLE_SHUFFLE"
+
+/** Session command behind the media notification's close (✕) button. */
+const val ACTION_CLOSE_PLAYER = "com.music.beatchord.action.CLOSE_PLAYER"
 
 /**
  * Session command carrying a rearrangement of the queue worked out by a
@@ -294,22 +289,11 @@ class PlaybackService : MediaLibraryService() {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val localBitrateCache = ConcurrentHashMap<String, Int>()
 
-    /**
-     * What plays on a Cast receiver, when the music is on one. The phone's
-     * player keeps the queue and is held paused; this is what the session
-     * player answers with in the meantime. See [CastPlayback].
-     */
-    private val castPlayback = CastPlayback(
-        scope = scope,
-        localPlayer = { player },
-        resolve = ::resolveForCast,
-        say = { message -> Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show() },
-    )
-
     /** Commands exposed as the secondary buttons on the media notification. */
     private val favoriteCommand = SessionCommand(ACTION_TOGGLE_FAVORITE, Bundle.EMPTY)
     private val shuffleCommand = SessionCommand(ACTION_TOGGLE_SHUFFLE, Bundle.EMPTY)
     private val reorderQueueCommand = SessionCommand(ACTION_REORDER_QUEUE, Bundle.EMPTY)
+    private val closeCommand = SessionCommand(ACTION_CLOSE_PLAYER, Bundle.EMPTY)
 
     private var favoriteActionJob: Job? = null
 
@@ -393,11 +377,6 @@ class PlaybackService : MediaLibraryService() {
          * is what the media notification shows too.
          */
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-            // Something started the phone's own player while a receiver is the
-            // speaker — an internal path, since the session player's door
-            // already sends a listener's play to the receiver. The phone goes
-            // quiet again and the receiver is asked instead.
-            if (playWhenReady) player?.let(castPlayback::onLocalStartedPlaying)
             publishWidgetState(playing = playWhenReady)
         }
 
@@ -417,11 +396,6 @@ class PlaybackService : MediaLibraryService() {
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
-
-            // A receiver, if it is the speaker, is put on whatever became
-            // current — or it is the one that moved, and this is the phone
-            // catching up, which [CastPlayback] tells apart by track.
-            castPlayback.onLocalTransition(mediaItem, reason)
 
             // No crossfade case to allow for here any more. A blended advance
             // never reaches this callback — the incoming track starts as the
@@ -471,7 +445,6 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onRepeatModeChanged(repeatMode: Int) {
             lastRepeatMode = repeatMode
-            castPlayback.onLocalRepeatChanged(repeatMode)
             // Repeat-one makes the "next" track this one again.
             player?.let { activeLoudness().nextMediaId = nextMediaIdOf(it) }
         }
@@ -484,7 +457,6 @@ class PlaybackService : MediaLibraryService() {
             // stage switches to that track on its own at the boundary.
             activeLoudness().nextMediaId = nextMediaIdOf(exoPlayer)
             if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
-                castPlayback.onLocalQueueChanged()
                 saveQueueSnapshot(exoPlayer)
                 refreshCustomLayouts()
             }
@@ -594,6 +566,8 @@ class PlaybackService : MediaLibraryService() {
                 .build()
                 .apply { setSmallIcon(R.drawable.ic_notification_logo) },
         )
+        // A stopped player has no notification, so ✕ (which stops) clears the tray.
+        setShowNotificationForIdlePlayer(SHOW_NOTIFICATION_FOR_IDLE_PLAYER_NEVER)
 
         // Both the player screen and notification route their Shuffle command
         // here. Observe its state so either surface's icon follows the queue
@@ -690,25 +664,12 @@ class PlaybackService : MediaLibraryService() {
             .setSessionActivity(sessionActivity())
             .build()
         refreshCustomLayouts()
-
-        // Last, so a receiver that outlived the app is adopted by a service
-        // whose queue is already restored.
-        CastController.ensureStarted(this)
-        CastController.attach(castPlayback)
     }
 
     private fun newSessionPlayer(player: Player, crossfade: CrossfadeController) = SessionPlayer(
         player,
         crossfade,
-        cast = castPlayback,
     ) { lastPublishedSubtitle }
-
-    /**
-     * A Cast receiver cannot open a file on this phone, and this app plays
-     * nothing else, so there is no remote stream to hand it. [CastPlayback]
-     * refuses the track with its own message rather than loading it silent.
-     */
-    private suspend fun resolveForCast(item: MediaItem): CastStream? = null
 
     private fun createCrossfadeController() = CrossfadeController(
             scope,
@@ -789,20 +750,45 @@ class PlaybackService : MediaLibraryService() {
         return listOf(favorite, shuffle)
     }
 
+    /**
+     * The phone notification's pair: Favorite and close. Android 13+ shows only
+     * two extra buttons beside previous/play/next, and closing is the one a
+     * notification cannot do any other way; Shuffle stays in the app.
+     */
+    private fun phoneNotificationButtons(): List<CommandButton> {
+        val close = CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+            .setCustomIconResId(R.drawable.ic_notification_close)
+            .setSessionCommand(closeCommand)
+            .setDisplayName(getString(R.string.close))
+            .build()
+        return listOf(notificationButtons().first(), close)
+    }
+
+    /**
+     * Stops playback and takes the notification out of the tray. `stop()` keeps
+     * the queue and position; the next play prepares again. The notification
+     * goes because the service is set to show none for an idle player.
+     */
+    private fun closeFromNotification() {
+        // Both players, or the outgoing one of a crossfade keeps playing on its own.
+        eachPlayer { it.pause(); it.stop() }
+        pauseAllPlayersAndStopSelf()
+    }
+
     /** Android Auto / Automotive controllers currently connected to the session. */
     private val carControllers = mutableSetOf<MediaSession.ControllerInfo>()
 
     /**
-     * Pushes the current button state to every surface. The buttons are the same
-     * everywhere — Favorite and Shuffle — so the notification override and the
-     * broadcast layout carry the same list.
+     * Pushes the current button state to every surface: Favorite and Shuffle
+     * for cars and other controllers, Favorite and close on the phone
+     * notification (see [phoneNotificationButtons]).
      */
     private fun refreshCustomLayouts() {
         val session = mediaSession ?: return
         val buttons = notificationButtons()
         session.setCustomLayout(buttons)
         session.getMediaNotificationControllerInfo()?.let {
-            session.setCustomLayout(it, buttons)
+            session.setCustomLayout(it, phoneNotificationButtons())
         }
     }
 
@@ -2409,10 +2395,6 @@ class PlaybackService : MediaLibraryService() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
         if (AppSettings.stopOnTaskRemoved.value) {
-            // A receiver left playing with nothing on the phone to drive it
-            // would run out its few queued tracks and stop on its own anyway;
-            // better to say so now than leave the TV on a casting screen.
-            if (castPlayback.active) CastController.disconnect(resumeHere = false)
             // Both, or a swipe-away mid-crossfade leaves the outgoing track
             // playing on its own out of a service that is on its way out.
             eachPlayer { it.stop() }
@@ -2422,11 +2404,6 @@ class PlaybackService : MediaLibraryService() {
 
 
     override fun onDestroy() {
-        // Let go of the receiver's player but leave its session alone: a
-        // service that idles out while casting is not the listener choosing to
-        // stop, and the next one picks the session up where it was.
-        CastController.detach(castPlayback)
-        castPlayback.release()
         closeAudioEffectSession()
         bluetoothTracker.stop()
         audioManager?.unregisterAudioDeviceCallback(outputDeviceCallback)
@@ -2589,198 +2566,14 @@ class PlaybackService : MediaLibraryService() {
     private class SessionPlayer(
         player: Player,
         private val crossfade: CrossfadeController,
-        /** What plays on a Cast receiver, whose clock this reports while it is the speaker. */
-        private val cast: CastPlayback,
         private val getSubtitle: () -> String?,
-    ) : ForwardingPlayer(player), CastSink {
-
-        // The listeners registered through this wrapper, kept so the receiver's
-        // changes can be announced to them. The phone's own player never
-        // announces them — it is paused, and as far as it knows nothing is
-        // happening.
-        private val listeners = CopyOnWriteArraySet<Player.Listener>()
-        private var reportedPlayWhenReady = false
-        private var reportedPlaybackState = Player.STATE_IDLE
-        private var reportedIsPlaying = false
-
-        init {
-            cast.sink = this
-        }
-
-        private companion object {
-            val CAST_DEVICE: DeviceInfo = DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_REMOTE)
-                .setMinVolume(0)
-                .setMaxVolume(100)
-                .build()
-
-            /** A hardware key press, as a share of the receiver's range. */
-            const val VOLUME_STEP = 0.05f
-        }
-
-        override fun addListener(listener: Player.Listener) {
-            listeners += listener
-            super.addListener(listener)
-        }
-
-        override fun removeListener(listener: Player.Listener) {
-            listeners -= listener
-            super.removeListener(listener)
-        }
-
-        // While a receiver is the speaker the phone's player is paused and its
-        // clock is stale, so everything that describes playback is the
-        // receiver's. The queue, the metadata and the commands stay the
-        // phone's.
-        override fun getPlayWhenReady() = if (cast.active) cast.playWhenReady else super.getPlayWhenReady()
-
-        override fun isPlaying() = if (cast.active) cast.isPlaying else super.isPlaying()
-
-        override fun getPlaybackState() = if (cast.active) cast.playbackState else super.getPlaybackState()
-
-        override fun getCurrentPosition() = if (cast.active) cast.positionMs else super.getCurrentPosition()
-
-        override fun getContentPosition() = if (cast.active) cast.positionMs else super.getContentPosition()
-
-        override fun getBufferedPosition() = if (cast.active) cast.positionMs else super.getBufferedPosition()
-
-        override fun getContentBufferedPosition() =
-            if (cast.active) cast.positionMs else super.getContentBufferedPosition()
-
-        override fun getDuration(): Long =
-            if (cast.active && cast.durationMs != C.TIME_UNSET) cast.durationMs else super.getDuration()
-
-        override fun getContentDuration(): Long =
-            if (cast.active && cast.durationMs != C.TIME_UNSET) cast.durationMs else super.getContentDuration()
-
-        // The receiver is a remote output with a volume of its own, which is
-        // what makes the hardware keys move it instead of the phone's.
-        override fun getDeviceInfo(): DeviceInfo = if (cast.active) CAST_DEVICE else super.getDeviceInfo()
-
-        override fun getDeviceVolume(): Int = if (cast.active) cast.deviceVolume else super.getDeviceVolume()
-
-        override fun isDeviceMuted(): Boolean = if (cast.active) false else super.isDeviceMuted()
-
-        override fun setDeviceVolume(volume: Int, flags: Int) {
-            if (cast.active) CastController.setVolume(volume / 100f) else super.setDeviceVolume(volume, flags)
-        }
-
-        @Suppress("DEPRECATION")
-        override fun setDeviceVolume(volume: Int) {
-            if (cast.active) CastController.setVolume(volume / 100f) else super.setDeviceVolume(volume)
-        }
-
-        override fun increaseDeviceVolume(flags: Int) {
-            if (cast.active) nudgeReceiverVolume(+VOLUME_STEP) else super.increaseDeviceVolume(flags)
-        }
-
-        @Suppress("DEPRECATION")
-        override fun increaseDeviceVolume() {
-            if (cast.active) nudgeReceiverVolume(+VOLUME_STEP) else super.increaseDeviceVolume()
-        }
-
-        override fun decreaseDeviceVolume(flags: Int) {
-            if (cast.active) nudgeReceiverVolume(-VOLUME_STEP) else super.decreaseDeviceVolume(flags)
-        }
-
-        @Suppress("DEPRECATION")
-        override fun decreaseDeviceVolume() {
-            if (cast.active) nudgeReceiverVolume(-VOLUME_STEP) else super.decreaseDeviceVolume()
-        }
-
-        override fun setDeviceMuted(muted: Boolean, flags: Int) {
-            if (!cast.active) super.setDeviceMuted(muted, flags)
-        }
-
-        @Suppress("DEPRECATION")
-        override fun setDeviceMuted(muted: Boolean) {
-            if (!cast.active) super.setDeviceMuted(muted)
-        }
-
-        private fun nudgeReceiverVolume(delta: Float) =
-            CastController.setVolume(CastController.volume.value + delta)
-
-        override fun onRemotePlaybackChanged() {
-            val flags = FlagSet.Builder()
-            val playWhenReady = getPlayWhenReady()
-            val state = getPlaybackState()
-            val playing = isPlaying()
-            if (playWhenReady != reportedPlayWhenReady) {
-                reportedPlayWhenReady = playWhenReady
-                flags.add(Player.EVENT_PLAY_WHEN_READY_CHANGED)
-                listeners.forEach {
-                    it.onPlayWhenReadyChanged(playWhenReady, Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE)
-                }
-            }
-            if (state != reportedPlaybackState) {
-                reportedPlaybackState = state
-                flags.add(Player.EVENT_PLAYBACK_STATE_CHANGED)
-                listeners.forEach { it.onPlaybackStateChanged(state) }
-            }
-            if (playing != reportedIsPlaying) {
-                reportedIsPlaying = playing
-                flags.add(Player.EVENT_IS_PLAYING_CHANGED)
-                listeners.forEach { it.onIsPlayingChanged(playing) }
-            }
-            // Always: a controller extrapolates the position from the last one
-            // it was given, and has to be re-anchored whenever the receiver
-            // has been seeked, stalled or resumed.
-            flags.add(Player.EVENT_POSITION_DISCONTINUITY)
-            val position = Player.PositionInfo(
-                null,
-                currentMediaItemIndex,
-                currentMediaItem,
-                null,
-                currentPeriodIndex,
-                currentPosition,
-                contentPosition,
-                C.INDEX_UNSET,
-                C.INDEX_UNSET,
-            )
-            listeners.forEach {
-                it.onPositionDiscontinuity(position, position, Player.DISCONTINUITY_REASON_INTERNAL)
-            }
-            val events = Player.Events(flags.build())
-            listeners.forEach { it.onEvents(this, events) }
-        }
-
-        override fun onRemoteRouteChanged() {
-            val info = getDeviceInfo()
-            listeners.forEach { it.onDeviceInfoChanged(info) }
-            val events = Player.Events(FlagSet.Builder().add(Player.EVENT_DEVICE_INFO_CHANGED).build())
-            listeners.forEach { it.onEvents(this, events) }
-            onRemoteVolumeChanged()
-        }
-
-        override fun onRemoteVolumeChanged() {
-            val volume = getDeviceVolume()
-            val muted = isDeviceMuted()
-            listeners.forEach { it.onDeviceVolumeChanged(volume, muted) }
-            val events = Player.Events(FlagSet.Builder().add(Player.EVENT_DEVICE_VOLUME_CHANGED).build())
-            listeners.forEach { it.onEvents(this, events) }
-        }
-
-        /** Back, on a receiver: restart past the first seconds, else the previous track. */
-        private fun castPrevious() {
-            if (cast.positionMs > wrappedPlayer.maxSeekToPreviousPosition || !wrappedPlayer.hasPreviousMediaItem()) {
-                cast.seekTo(0L)
-            } else {
-                wrappedPlayer.seekToPreviousMediaItem()
-            }
-        }
+    ) : ForwardingPlayer(player) {
 
         override fun play() {
-            if (cast.active) {
-                cast.play()
-                return
-            }
             super.play()
         }
 
         override fun pause() {
-            if (cast.active) {
-                cast.pause()
-                return
-            }
             super.pause()
         }
 
@@ -2789,50 +2582,26 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun setPlayWhenReady(playWhenReady: Boolean) {
-            if (cast.active) {
-                if (playWhenReady) cast.play() else cast.pause()
-                return
-            }
             super.setPlayWhenReady(playWhenReady)
         }
 
         override fun seekTo(positionMs: Long) {
-            if (cast.active) {
-                cast.seekTo(positionMs)
-                return
-            }
             super.seekTo(positionMs)
         }
 
         override fun seekBack() {
-            if (cast.active) {
-                cast.seekTo(cast.positionMs - seekBackIncrement)
-                return
-            }
             super.seekBack()
         }
 
         override fun seekForward() {
-            if (cast.active) {
-                cast.seekTo(cast.positionMs + seekForwardIncrement)
-                return
-            }
             super.seekForward()
         }
 
         override fun seekToPrevious() {
-            if (cast.active) {
-                castPrevious()
-                return
-            }
             super.seekToPrevious()
         }
 
         override fun seekToDefaultPosition() {
-            if (cast.active) {
-                cast.seekTo(0L)
-                return
-            }
             super.seekToDefaultPosition()
         }
 
@@ -2901,12 +2670,6 @@ class PlaybackService : MediaLibraryService() {
         override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
             crossfade.onSkipRequested()
             if (mediaItemIndex !in 0 until wrappedPlayer.mediaItemCount) return
-            // The track already on the receiver: a position in it is the
-            // receiver's to seek, not the paused phone's.
-            if (cast.active && mediaItemIndex == wrappedPlayer.currentMediaItemIndex) {
-                cast.seekTo(positionMs)
-                return
-            }
             val skipped = skippedByQueueJump(currentMediaItemIndex, mediaItemIndex)
             if (skipped == null) {
                 wrappedPlayer.seekTo(mediaItemIndex, positionMs)
@@ -2950,10 +2713,6 @@ class PlaybackService : MediaLibraryService() {
 
         override fun seekToPreviousMediaItem() {
             crossfade.onSkipRequested()
-            if (cast.active) {
-                castPrevious()
-                return
-            }
             wrappedPlayer.seekToPrevious()
         }
 
@@ -2986,6 +2745,7 @@ class PlaybackService : MediaLibraryService() {
                 .add(favoriteCommand)
                 .add(shuffleCommand)
                 .add(reorderQueueCommand)
+                .add(closeCommand)
                 .build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
@@ -2998,6 +2758,9 @@ class PlaybackService : MediaLibraryService() {
                 carControllers += controller
                 refreshCustomLayouts()
             }
+            // The notification's controller can connect after the first layout
+            // was pushed, and would otherwise show the default pair until the next change.
+            if (session.isMediaNotificationController(controller)) refreshCustomLayouts()
         }
 
         override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
@@ -3012,6 +2775,7 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<SessionResult> {
             when (customCommand.customAction) {
                 ACTION_TOGGLE_SHUFFLE -> toggleShuffleFromSession()
+                ACTION_CLOSE_PLAYER -> closeFromNotification()
                 ACTION_REORDER_QUEUE -> player?.let { QueueShuffle.reorderFromCommand(it, args) }
                 ACTION_TOGGLE_FAVORITE -> session.player.currentMediaItem?.mediaId?.let {
                     toggleFavoriteFromNotification(it)

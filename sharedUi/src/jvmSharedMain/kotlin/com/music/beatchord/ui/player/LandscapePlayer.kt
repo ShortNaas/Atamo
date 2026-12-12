@@ -414,14 +414,18 @@ internal fun LandscapeCredits(
                     credits = remember(song.artist, song.artists, song.artistId) {
                         artistCredits(song.artist, song.artists, song.artistId)
                     },
-                    album = song.albumName,
-                    onOpenAlbum = onOpenAlbum,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.W500),
                     color = Color.White.copy(alpha = 0.55f),
                     // A title that's also scrolling gets to go first — starting
                     // together reads as clutter, so the artist waits a beat.
                     startDelayMillis = if (titleOverflowing) MARQUEE_ARTIST_STAGGER_MS else 0L,
                     onOpenArtist = onOpenArtist,
+                )
+                AlbumCreditLine(
+                    album = song.albumName,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.W500),
+                    color = Color.White.copy(alpha = 0.45f),
+                    onOpenAlbum = onOpenAlbum,
                 )
             }
         }

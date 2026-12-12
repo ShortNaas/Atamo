@@ -39,6 +39,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -105,6 +107,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.music.beatchord.data.LocalMediaRepository
 import com.music.beatchord.data.playlists.M3uImport
+import com.music.beatchord.data.playlists.PlaylistFormats
 import com.music.beatchord.data.spotify.LocalPlaylistStore
 import com.music.beatchord.data.NerdStats
 import com.music.beatchord.data.TrackLog
@@ -178,7 +181,6 @@ import com.music.beatchord.sharedui.resources.search_library_hint
 import com.music.beatchord.ui.components.optimizedHazeEffect
 import com.music.beatchord.ui.components.topBarContentPadding
 import com.music.beatchord.ui.components.AppLanguageDialog
-import com.music.beatchord.ui.components.TranslationLanguageDialog
 import com.music.beatchord.ui.components.LyricsSourcesDialog
 import com.music.beatchord.ui.icons.BeatChordIcons
 import androidx.media3.common.Player
@@ -453,7 +455,6 @@ private fun BeatChordApp(
     var detailActiveShelf by remember { mutableStateOf<String?>(null) }
     var showLyricsSources by remember { mutableStateOf(false) }
     var showAppLanguage by remember { mutableStateOf(false) }
-    var showTranslationLanguage by remember { mutableStateOf(false) }
     var songActions by remember { mutableStateOf<Song?>(null) }
     var showLyricsOffset by remember { mutableStateOf(false) }
     /**
@@ -490,6 +491,24 @@ private fun BeatChordApp(
     var deletingSong by remember { mutableStateOf<Song?>(null) }
     var movingSong by remember { mutableStateOf<Song?>(null) }
     var editingSongTags by remember { mutableStateOf<Song?>(null) }
+    var infoSong by remember { mutableStateOf<Song?>(null) }
+    // The system "Allow BeatChord to modify this file?" prompt, awaited by
+    // LocalFileManager whenever a file belongs to another app.
+    val pendingFileConsent = remember { arrayOfNulls<kotlinx.coroutines.CompletableDeferred<Boolean>>(1) }
+    val fileConsentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        pendingFileConsent[0]?.complete(result.resultCode == android.app.Activity.RESULT_OK)
+        pendingFileConsent[0] = null
+    }
+    val askFileConsent: com.music.beatchord.data.FileConsent = { sender ->
+        withContext(Dispatchers.Main) {
+            val answer = kotlinx.coroutines.CompletableDeferred<Boolean>()
+            pendingFileConsent[0] = answer
+            fileConsentLauncher.launch(androidx.activity.result.IntentSenderRequest.Builder(sender).build())
+            answer.await()
+        }
+    }
     // Which album or playlist the collection menu is open on, or null when it
     // is shut. One slot for every surface that can open it — the shelves on
     // three tabs, the search rows, the artist page's carousels, the release
@@ -526,6 +545,7 @@ private fun BeatChordApp(
 
     val query by viewModel.query.collectAsStateWithLifecycle()
     val libraryState by viewModel.library.collectAsStateWithLifecycle()
+    val localGenres by viewModel.genres.collectAsStateWithLifecycle()
     val librarySongsState by viewModel.librarySongs.collectAsStateWithLifecycle()
     val libraryResults by viewModel.libraryResults.collectAsStateWithLifecycle()
     val lyrics by viewModel.lyrics.collectAsStateWithLifecycle()
@@ -610,7 +630,11 @@ private fun BeatChordApp(
     // the track already playing rather than only the next one.
     val syncedLyricsEnabled by AppSettings.syncedLyrics.collectAsStateWithLifecycle()
     val lyricsSources by AppSettings.lyricsSources.collectAsStateWithLifecycle()
-    LaunchedEffect(player.song?.videoId, player.durationMs, syncedLyricsEnabled, lyricsSources) {
+    val offlineLyrics by AppSettings.offlineLyrics.collectAsStateWithLifecycle()
+    val lastPlayerScreen by AppSettings.lastPlayerScreen.collectAsStateWithLifecycle()
+    // The network is asked only while the lyrics view is on screen.
+    val lyricsOnline = showNowPlaying && lastPlayerScreen == com.music.beatchord.data.settings.LastPlayerScreen.LYRICS && !offlineLyrics
+    LaunchedEffect(player.song?.videoId, player.durationMs, syncedLyricsEnabled, lyricsSources, lyricsOnline, offlineLyrics) {
         player.song?.let {
             viewModel.loadLyrics(
                 it.videoId,
@@ -625,6 +649,7 @@ private fun BeatChordApp(
                 it.albumName,
                 it.localUri,
                 it.localPath,
+                online = lyricsOnline,
             )
         }
     }
@@ -978,70 +1003,55 @@ private fun BeatChordApp(
     }
 
     val mediaPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) {
-            viewModel.reloadLocalDetail("local:all")
-            viewModel.loadLibrarySongs()
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        if (LocalMediaRepository.hasStoragePermission(context)) {
+            viewModel.reloadAfterPermission()
         } else {
             Toast.makeText(context, context.getString(R.string.storage_required_read), Toast.LENGTH_SHORT).show()
         }
     }
     var pendingExportPlaylist by remember { mutableStateOf<com.music.beatchord.data.spotify.LocalPlaylist?>(null) }
-    var pendingExportFormat by remember { mutableStateOf("m3u8") }
+    var pendingExportFormat by remember { mutableStateOf(PlaylistFormats.Format.M3U8) }
+    // The playlist whose format is being picked; the file picker opens after.
+    var choosingExportFormat by remember { mutableStateOf<com.music.beatchord.data.spotify.LocalPlaylist?>(null) }
+    var pickingExportPlaylist by remember { mutableStateOf(false) }
     val playlistExportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/octet-stream"),
+        ActivityResultContracts.CreateDocument("*/*"),
     ) { destinationUri ->
         if (destinationUri == null) return@rememberLauncherForActivityResult
         val pl = pendingExportPlaylist ?: return@rememberLauncherForActivityResult
+        val format = pendingExportFormat
         scope.launch(Dispatchers.IO) {
-            runCatching {
+            val ok = runCatching {
                 context.contentResolver.openOutputStream(destinationUri, "wt")?.use { out ->
-                    if (pendingExportFormat == "mpl") {
-                        val bytes = com.music.beatchord.data.musicolet.MusicoletManager.writeMpl(pl.title, pl.songs, encrypt = false)
-                        out.write(bytes)
-                    } else {
-                        val text = com.music.beatchord.data.musicolet.MusicoletManager.writeM3u8(pl.title, pl.songs)
-                        out.write(text.toByteArray(Charsets.UTF_8))
-                    }
-                }
-            }.fold(
-                onSuccess = {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, "Playlist exported successfully", Toast.LENGTH_SHORT).show()
-                    }
-                },
-                onFailure = {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, "Export failed: ${it.message}", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            )
+                    out.write(PlaylistFormats.write(format, pl.title, pl.songs))
+                } ?: error("no output")
+            }.isSuccess
+            withContext(Dispatchers.Main) {
+                Toast.makeText(
+                    context,
+                    context.getString(if (ok) R.string.playlist_exported else R.string.playlist_export_failed),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
         }
     }
 
-    // Two local formats, picked apart by extension: M3U is what every other
-    // player writes, and a Musicolet backup is what this app could already
-    // read. Neither leaves the device.
+    // M3U/M3U8, which is what every other player writes. Never leaves the device.
     val playlistImportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch(Dispatchers.IO) {
             val name = displayNameOf(context, uri)
-            val isM3u = name?.let { it.endsWith(".m3u", true) || it.endsWith(".m3u8", true) } == true
             val result = runCatching {
-                if (isM3u) {
-                    val entries = M3uImport.parse(M3uImport.read(context, uri))
-                    val songs = M3uImport.match(entries, LocalMediaRepository.getLocalMusic(context))
-                    if (songs.isNotEmpty()) {
-                        LocalPlaylistStore.savePlaylist(M3uImport.titleOf(name), songs)
-                    }
-                    songs.size
-                } else {
-                    com.music.beatchord.data.musicolet.MusicoletManager.importIntoBeatChord(context, uri)
-                        .totalPlaysImported
+                val entries = PlaylistFormats.parse(name, M3uImport.read(context, uri))
+                val songs = M3uImport.match(entries, LocalMediaRepository.getLocalMusic(context))
+                if (songs.isNotEmpty()) {
+                    LocalPlaylistStore.savePlaylist(M3uImport.titleOf(name), songs)
                 }
+                songs.size
             }
             withContext(Dispatchers.Main) {
                 result.fold(
@@ -1066,14 +1076,41 @@ private fun BeatChordApp(
             }
         }
     }
-    val mediaPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        Manifest.permission.READ_MEDIA_AUDIO
-    } else {
-        Manifest.permission.READ_EXTERNAL_STORAGE
+    val mediaPermission = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> arrayOf(Manifest.permission.READ_MEDIA_AUDIO)
+        // Write too, below 29: deleting, moving and retagging files go through the plain file API there.
+        Build.VERSION.SDK_INT <= Build.VERSION_CODES.P -> arrayOf(
+            Manifest.permission.READ_EXTERNAL_STORAGE,
+            Manifest.permission.WRITE_EXTERNAL_STORAGE,
+        )
+        else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+    }
+    // Asked as the app opens, not when a page first needs it: Home, Library and
+    // Search are all empty without it.
+    LaunchedEffect(Unit) {
+        if (!LocalMediaRepository.hasStoragePermission(context)) mediaPermissionLauncher.launch(mediaPermission)
+    }
+    // A grant made in App info never reaches the launcher above, so coming back
+    // to the app re-checks and reloads once it flips.
+    var hadMediaPermission by remember { mutableStateOf(LocalMediaRepository.hasStoragePermission(context)) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        val has = LocalMediaRepository.hasStoragePermission(context)
+        if (has && !hadMediaPermission) viewModel.reloadAfterPermission()
+        hadMediaPermission = has
     }
     // Shared by the Library tab itself and by a shelf's "Show all" page, so a
     // card opens the same way from either.
-    val onLibraryItemClick: (ShelfItem) -> Unit = { item ->
+    val onLibraryItemClick: (ShelfItem) -> Unit = onLibraryItemClick@{ item ->
+        // A song card has no page behind it: it plays, with the rest of its
+        // shelf queued after it — the same queue "Show all" would give.
+        shelfSong(item)?.let { tapped ->
+            val shelf = (libraryState as? UiState.Success)?.data?.shelves
+                ?.firstOrNull { shelf -> item in shelf.items }
+            val songs = shelf?.items?.mapNotNull(shelfSong)?.takeIf { it.isNotEmpty() } ?: listOf(tapped)
+            val index = songs.indexOfFirst { it.videoId == tapped.videoId }.coerceAtLeast(0)
+            playFrom(songs, index, QueueSource(shelf?.title ?: libraryLabel, PlaybackSourceType.BROWSE))
+            return@onLibraryItemClick
+        }
         item.browseId?.let { id ->
             if (id == "local:all" && !LocalMediaRepository.hasStoragePermission(context)) {
                 mediaPermissionLauncher.launch(mediaPermission)
@@ -1297,6 +1334,7 @@ private fun BeatChordApp(
             lyricsSource = lyricsSource,
             lyricsProviderStates = lyricsProviderStates,
             onSelectLyricsProvider = viewModel::selectLyricsProvider,
+            onEditLyrics = viewModel::editLyrics,
             lyricsUnavailable = lyricsChecked && lyrics.isNullOrEmpty(),
             lyricsOffsetOpen = showLyricsOffset,
             onDismissLyricsOffset = { showLyricsOffset = false },
@@ -1547,7 +1585,6 @@ private fun BeatChordApp(
                                 showReplay = true
                             },
                             onLyricsSources = { showLyricsSources = true },
-                            onTranslationLanguage = { showTranslationLanguage = true },
                             onAppLanguage = { showAppLanguage = true },
                             contentPadding = listPadding,
                         )
@@ -1562,10 +1599,12 @@ private fun BeatChordApp(
                         val initialLocalTab = when (page.browseId) {
                             "local:artists" -> com.music.beatchord.ui.screens.LOCAL_TAB_ARTISTS
                             "local:albums" -> com.music.beatchord.ui.screens.LOCAL_TAB_ALBUMS
+                            "local:genres" -> com.music.beatchord.ui.screens.LOCAL_TAB_GENRES
                             else -> com.music.beatchord.ui.screens.LOCAL_TAB_SONGS
                         }
                         LocalMusicScreen(
                             songs = localSongs,
+                            genres = localGenres,
                             currentSong = player.song,
                             isPlaying = player.isPlaying,
                             initialTab = initialLocalTab,
@@ -1667,6 +1706,16 @@ private fun BeatChordApp(
                                     BrowseType.ARTIST,
                                 )
                             },
+                            onAllSongs = if (page.browseId.startsWith("local:artist:")) {
+                                {
+                                    viewModel.openDetail(
+                                        "local:artistsongs:" + page.browseId.removePrefix("local:artist:"),
+                                        page.title,
+                                    )
+                                }
+                            } else {
+                                null
+                            },
                             songSort = songSort,
                             contentPadding = listPadding,
                         )
@@ -1717,6 +1766,9 @@ private fun BeatChordApp(
                                     "albums" -> {
                                         viewModel.openDetail("local:albums", title = shelf.title)
                                     }
+                                    "genres" -> {
+                                        viewModel.openDetail("local:genres", title = shelf.title)
+                                    }
                                     else -> {
                                         libraryShowAll = shelf
                                     }
@@ -1746,6 +1798,7 @@ private fun BeatChordApp(
                             },
                             onNewPlaylist = { creatingPlaylist = true },
                             onImportPlaylist = { playlistImportLauncher.launch(arrayOf("*/*")) },
+                            onExportPlaylist = { pickingExportPlaylist = true },
                             contentPadding = listPadding,
                         )
                         TAB_SEARCH -> SearchScreen(
@@ -1812,10 +1865,9 @@ private fun BeatChordApp(
                             state = libraryState,
                             listState = libraryListState,
                             onShelfItemClick = onLibraryItemClick,
-                            // Every shelf here has a menu behind it: holding a card
-                            // opens the local playlist one. Holding an artist still
-                            // does nothing; see [onBrowseLongPress].
-                            onShelfItemLongPress = onBrowseLongPress,
+                            // A song card opens the track menu; any other card
+                            // its collection's menu (see [onShelfLongPress]).
+                            onShelfItemLongPress = onShelfLongPress,
                             onNewPlaylist = { creatingPlaylist = true },
                             onImportPlaylist = { playlistImportLauncher.launch(arrayOf("*/*")) },
                             onShowAll = { shelf -> libraryShowAll = shelf },
@@ -2387,6 +2439,10 @@ private fun BeatChordApp(
                     songActions = null
                     editingSongTags = song
                 },
+                onShowInfo = {
+                    songActions = null
+                    infoSong = song
+                },
                 onAddToPlaylist = {
                     songActions = null
                     playlistTarget = song
@@ -2579,27 +2635,12 @@ private fun BeatChordApp(
                             )
                         }
                     },
-                onExportM3u8 = act { songs ->
-                    val pl = com.music.beatchord.data.spotify.LocalPlaylist(
+                onExport = act { songs ->
+                    choosingExportFormat = com.music.beatchord.data.spotify.LocalPlaylist(
                         id = target.browseId ?: "export",
                         title = target.title,
                         songs = songs,
                     )
-                    pendingExportPlaylist = pl
-                    pendingExportFormat = "m3u8"
-                    val suggested = "${pl.title.replace(Regex("[^a-zA-Z0-9_-]"), "_")}.m3u8"
-                    playlistExportLauncher.launch(suggested)
-                }.takeIf { target.type == BrowseType.PLAYLIST },
-                onExportMpl = act { songs ->
-                    val pl = com.music.beatchord.data.spotify.LocalPlaylist(
-                        id = target.browseId ?: "export",
-                        title = target.title,
-                        songs = songs,
-                    )
-                    pendingExportPlaylist = pl
-                    pendingExportFormat = "mpl"
-                    val suggested = "${pl.title.replace(Regex("[^a-zA-Z0-9_-]"), "_")}.mpl"
-                    playlistExportLauncher.launch(suggested)
                 }.takeIf { target.type == BrowseType.PLAYLIST },
                 isPinned = pinnableId != null && pinnableId in pinnedPlaylists,
                 onTogglePin = pinnableId?.let { id ->
@@ -2767,13 +2808,6 @@ private fun BeatChordApp(
             )
         }
 
-        if (showTranslationLanguage) {
-            BackHandler { showTranslationLanguage = false }
-            TranslationLanguageDialog(
-                hazeState = hazeState,
-                onDismiss = { showTranslationLanguage = false },
-            )
-        }
 
         // At the root for the same two reasons every full-window alert is: it
         // is a haze card that has to sample the backdrop it is *not* inside,
@@ -2781,18 +2815,23 @@ private fun BeatChordApp(
         deletingSong?.let { song ->
             ConfirmationAlert(
                 hazeState = hazeState,
-                title = "Delete Music",
-                description = "Are you sure you want to permanently delete \"${song.title}\" from your device?",
-                confirmLabel = "Delete",
+                title = stringResource(R.string.delete_music_title),
+                description = stringResource(R.string.delete_music_message, song.title),
+                confirmLabel = stringResource(R.string.delete),
                 onConfirm = {
                     scope.launch {
-                        val success = com.music.beatchord.data.LocalFileManager.deleteSong(context, song)
+                        val success = com.music.beatchord.data.LocalFileManager.deleteSong(context, song, askFileConsent)
                         if (success) {
-                            showQueueNotice("Deleted \"${song.title}\"")
-                            viewModel.refresh(MainViewModel.Feed.LIBRARY)
-                            viewModel.refresh(MainViewModel.Feed.HOME)
+                            showQueueNotice(context.getString(R.string.music_deleted, song.title))
+                            // The file is gone, so its queue entries can only fail.
+                            controller?.let { c ->
+                                for (i in c.mediaItemCount - 1 downTo 0) {
+                                    if (c.getMediaItemAt(i).mediaId == song.videoId) c.removeMediaItem(i)
+                                }
+                            }
+                            viewModel.afterFileChange()
                         } else {
-                            showQueueNotice("Failed to delete \"${song.title}\"")
+                            showQueueNotice(context.getString(R.string.music_delete_failed, song.title))
                         }
                     }
                     deletingSong = null
@@ -2801,137 +2840,138 @@ private fun BeatChordApp(
             )
         }
 
-        movingSong?.let { song ->
-            val folders = remember { com.music.beatchord.data.LocalFileManager.getCommonMusicFolders(context) }
+        if (pickingExportPlaylist) {
             AlertDialog(
-                onDismissRequest = { movingSong = null },
-                title = { Text("Move Music to Folder") },
+                onDismissRequest = { pickingExportPlaylist = false },
+                title = { Text(stringResource(R.string.export_playlist)) },
                 text = {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = "Choose a destination folder for \"${song.title}\":",
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(bottom = 12.dp),
-                        )
-                        folders.forEach { folder ->
-                            Row(
-                                modifier = Modifier
+                    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                        localPlaylists.forEach { pl ->
+                            Column(
+                                Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        scope.launch {
-                                            val ok = com.music.beatchord.data.LocalFileManager.moveSong(context, song, folder)
-                                            if (ok) {
-                                                showQueueNotice("Moved to ${folder.name}")
-                                                viewModel.refresh(MainViewModel.Feed.LIBRARY)
-                                            } else {
-                                                showQueueNotice("Failed to move music")
-                                            }
-                                        }
-                                        movingSong = null
+                                        pickingExportPlaylist = false
+                                        choosingExportFormat = pl
                                     }
                                     .padding(vertical = 10.dp, horizontal = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Folder,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(24.dp),
+                                Text(pl.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, maxLines = 1)
+                                Text(
+                                    stringResource(R.string.local_playlist_subtitle, pl.songs.size),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                Spacer(Modifier.width(12.dp))
-                                Column {
-                                    Text(
-                                        text = folder.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Medium,
-                                    )
-                                    Text(
-                                        text = folder.parentFile?.name?.let { ".../$it/${folder.name}" } ?: folder.absolutePath,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                    )
-                                }
                             }
                         }
                     }
                 },
                 confirmButton = {},
                 dismissButton = {
-                    TextButton(onClick = { movingSong = null }) {
-                        Text("Cancel")
+                    TextButton(onClick = { pickingExportPlaylist = false }) { Text(stringResource(R.string.cancel)) }
+                },
+            )
+        }
+
+        choosingExportFormat?.let { pl ->
+            val formats = listOf(
+                PlaylistFormats.Format.M3U8 to R.string.export_format_m3u8,
+                PlaylistFormats.Format.PLS to R.string.export_format_pls,
+                PlaylistFormats.Format.XSPF to R.string.export_format_xspf,
+                PlaylistFormats.Format.CSV to R.string.export_format_csv,
+                PlaylistFormats.Format.TXT to R.string.export_format_txt,
+                PlaylistFormats.Format.MPL to R.string.export_format_mpl,
+            )
+            AlertDialog(
+                onDismissRequest = { choosingExportFormat = null },
+                title = { Text(stringResource(R.string.export_playlist)) },
+                text = {
+                    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                        formats.forEach { (format, description) ->
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        choosingExportFormat = null
+                                        pendingExportPlaylist = pl
+                                        pendingExportFormat = format
+                                        val safe = pl.title.replace(Regex("""[\\/:*?"<>|]"""), "_")
+                                        playlistExportLauncher.launch("$safe.${format.extension}")
+                                    }
+                                    .padding(vertical = 10.dp, horizontal = 4.dp),
+                            ) {
+                                Text(format.extension.uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                                Text(
+                                    stringResource(description),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = { choosingExportFormat = null }) { Text(stringResource(R.string.cancel)) }
+                },
+            )
+        }
+
+        movingSong?.let { song ->
+            com.music.beatchord.ui.components.MoveFolderDialog(
+                song = song,
+                onMove = { folder ->
+                    movingSong = null
+                    scope.launch {
+                        val ok = com.music.beatchord.data.LocalFileManager.moveSong(context, song, folder, askFileConsent)
+                        if (ok) {
+                            showQueueNotice(context.getString(R.string.music_moved, folder.name))
+                            viewModel.afterFileChange()
+                        } else {
+                            showQueueNotice(context.getString(R.string.music_move_failed))
+                        }
+                    }
+                },
+                onDismiss = { movingSong = null },
+            )
+        }
+
+        editingSongTags?.let { song ->
+            com.music.beatchord.ui.components.TagEditorDialog(
+                song = song,
+                onDismiss = { editingSongTags = null },
+                onSave = { fields, art ->
+                    editingSongTags = null
+                    scope.launch {
+                        val result = com.music.beatchord.data.LocalFileManager.editSongTags(
+                            context = context,
+                            song = song,
+                            fields = fields,
+                            consent = askFileConsent,
+                            artwork = art?.bytes,
+                            artworkMime = art?.mime,
+                            removeArtwork = art?.remove == true,
+                        )
+                        val message = when (result) {
+                            com.music.beatchord.data.LocalFileManager.TagEditResult.OK -> {
+                                viewModel.afterFileChange()
+                                context.getString(R.string.tags_updated)
+                            }
+                            com.music.beatchord.data.LocalFileManager.TagEditResult.UNSUPPORTED -> context.getString(
+                                R.string.tag_edit_unsupported,
+                                com.music.beatchord.data.LocalFileManager.extensionOf(context, song) ?: "?",
+                            )
+                            com.music.beatchord.data.LocalFileManager.TagEditResult.DENIED -> context.getString(R.string.file_change_denied)
+                            com.music.beatchord.data.LocalFileManager.TagEditResult.FAILED -> context.getString(R.string.tags_update_failed)
+                        }
+                        showQueueNotice(message)
                     }
                 },
             )
         }
 
-        editingSongTags?.let { song ->
-            var titleInput by remember(song) { mutableStateOf(song.title) }
-            var artistInput by remember(song) { mutableStateOf(song.artist) }
-            var albumInput by remember(song) { mutableStateOf(song.albumName ?: "") }
-
-            AlertDialog(
-                onDismissRequest = { editingSongTags = null },
-                title = { Text("Edit Music Tags") },
-                text = {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        OutlinedTextField(
-                            value = titleInput,
-                            onValueChange = { titleInput = it },
-                            label = { Text("Title") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        OutlinedTextField(
-                            value = artistInput,
-                            onValueChange = { artistInput = it },
-                            label = { Text("Artist") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        OutlinedTextField(
-                            value = albumInput,
-                            onValueChange = { albumInput = it },
-                            label = { Text("Album") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                val ok = com.music.beatchord.data.LocalFileManager.editSongTags(
-                                    context = context,
-                                    song = song,
-                                    newTitle = titleInput.trim(),
-                                    newArtist = artistInput.trim(),
-                                    newAlbum = albumInput.trim(),
-                                )
-                                if (ok) {
-                                    showQueueNotice("Tags updated")
-                                    viewModel.refresh(MainViewModel.Feed.LIBRARY)
-                                    viewModel.refresh(MainViewModel.Feed.HOME)
-                                } else {
-                                    showQueueNotice("Failed to update tags")
-                                }
-                            }
-                            editingSongTags = null
-                        },
-                    ) {
-                        Text("Save")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { editingSongTags = null }) {
-                        Text("Cancel")
-                    }
-                },
-            )
+        infoSong?.let { song ->
+            com.music.beatchord.ui.components.TrackInfoDialog(song = song, onDismiss = { infoSong = null })
         }
 
     }
@@ -3091,7 +3131,7 @@ private fun artistFromSubtitle(subtitle: String?): String =
  * release page gets.
  */
 private fun String?.isDeviceFolder(): Boolean =
-    this == "local:all" || this == "local:artists" || this == "local:albums"
+    this == "local:all" || this == "local:artists" || this == "local:albums" || this == "local:genres"
 
 /**
  * How far short of the end a seek is allowed to land.

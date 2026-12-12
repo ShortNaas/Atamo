@@ -53,7 +53,6 @@ import com.music.beatchord.R
 import com.music.beatchord.data.model.ROW_ART_PX
 import com.music.beatchord.data.model.Song
 import com.music.beatchord.data.model.artworkAt
-import com.music.beatchord.data.stats.ArtistFacts
 import com.music.beatchord.data.stats.ReplayPeriod
 import com.music.beatchord.data.stats.ReplaySummary
 import com.music.beatchord.ui.components.PAGE_GUTTER
@@ -224,14 +223,6 @@ fun ReplayScreen(
                             dark = dark,
                             onClick = {},
                         )
-                    } else if (ArtistFacts.genresAvailable) {
-                        item("genres-pending") {
-                            Note(
-                                text = stringResource(R.string.genres_pending),
-                                dark = dark,
-                                modifier = Modifier.padding(horizontal = PAGE_GUTTER + 4.dp),
-                            )
-                        }
                     }
 
                     item("habits") { Habits(summary, dark) }

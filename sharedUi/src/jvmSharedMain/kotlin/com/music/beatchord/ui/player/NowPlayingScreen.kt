@@ -199,7 +199,8 @@ internal const val SEEK_SETTLE_TOLERANCE_MS = 1_500L
 internal const val SEEK_SETTLE_TIMEOUT_MS = 4_000L
 
 private val THUMB_SIZE = 54.dp
-private val HEADER_HEIGHT = 60.dp
+// Title, artist and album: three lines (28 + 28 + 24dp) and a little air.
+private val HEADER_HEIGHT = 84.dp
 private val ART_TITLE_GAP = 20.dp
 /**
  * How long the sleeve takes to travel the whole way between the full player and
@@ -638,6 +639,8 @@ fun NowPlayingScreen(
     lyricsSource: LyricsSource?,
     lyricsProviderStates: Map<LyricsSource, LyricsProviderState>,
     onSelectLyricsProvider: (LyricsSource) -> Unit,
+    /** Line index → new text, or null to remove it. Null where lyrics can't be edited. */
+    onEditLyrics: ((Map<Int, String?>) -> Unit)? = null,
     lyricsUnavailable: Boolean,
     lyricsOffsetOpen: Boolean,
     onDismissLyricsOffset: () -> Unit,
@@ -675,7 +678,6 @@ fun NowPlayingScreen(
     // the bottom navigation pill.
     val playerHaze = remember { HazeState() }
     var showAudioPipeline by remember { mutableStateOf(false) }
-    var showCast by remember { mutableStateOf(false) }
     var showAudioOutput by remember { mutableStateOf(false) }
     var showLyricsProviders by remember { mutableStateOf(false) }
     // Gated on the Bluetooth permission the first time — see [rememberOutputPicker].
@@ -818,6 +820,17 @@ fun NowPlayingScreen(
         haptics = haptics,
         onCard = { lyricsShare = it },
     )
+    // The picked line being fixed, as an index into [lyrics].
+    var editingLyricLine by remember { mutableStateOf<Int?>(null) }
+    val editPicked: (() -> Unit)? = onEditLyrics?.let {
+        { editingLyricLine = lyricPicker.picks.singleOrNull() }
+    }
+    val deletePicked: (() -> Unit)? = onEditLyrics?.let { edit ->
+        {
+            edit(lyricPicker.picks.associateWith { null })
+            lyricPicker.cancel()
+        }
+    }
     // Nothing here resets [lyricsOpen] on a track change, deliberately. The
     // panel is a place, not a property of the track: someone reading along who
     // skips — or who simply lets the queue run on — means to carry on reading,
@@ -858,7 +871,6 @@ fun NowPlayingScreen(
 
     PlayerBackHandler(enabled = showAudioPipeline) { showAudioPipeline = false }
 
-    PlayerBackHandler(enabled = showCast) { showCast = false }
 
     PlayerBackHandler(enabled = lyricsOffsetOpen, onBack = onDismissLyricsOffset)
 
@@ -1143,8 +1155,8 @@ fun NowPlayingScreen(
     // screen, the landscape one on the sleeve alone — the right column there is
     // full of horizontal sliders and a lyric list that should not be one stray
     // sideways drag away from changing the song.
-    val skipSwipeGesture = Modifier.pointerInput(showAudioPipeline, showCast, panelScrolling) {
-        if (showAudioPipeline || showCast || panelScrolling) return@pointerInput
+    val skipSwipeGesture = Modifier.pointerInput(showAudioPipeline, panelScrolling) {
+        if (showAudioPipeline || panelScrolling) return@pointerInput
         var total = 0f
         detectHorizontalDragGestures(
             onDragStart = { total = 0f },
@@ -1225,7 +1237,6 @@ fun NowPlayingScreen(
                 hazeState = playerHaze,
                 onDismiss = { showAudioOutput = false },
                 onOpenPipeline = { showAudioPipeline = true },
-                onOpenCast = { showCast = true },
             )
         }
         if (showLyricsProviders) {
@@ -1244,16 +1255,21 @@ fun NowPlayingScreen(
                 onDismiss = { showAudioPipeline = false },
             )
         }
-        if (showCast) {
-            PlayerPlatform.host.CastDialog(
-                hazeState = playerHaze,
-                onDismiss = { showCast = false },
-            )
-        }
         if (lyricsOffsetOpen) {
             LyricsOffsetSheet(
                 hazeState = playerHaze,
                 onDismiss = onDismissLyricsOffset,
+            )
+        }
+        editingLyricLine?.let { index ->
+            LyricLineEditDialog(
+                initial = lyrics?.getOrNull(index)?.text.orEmpty(),
+                onSave = { text ->
+                    onEditLyrics?.invoke(mapOf(index to text.ifEmpty { null }))
+                    editingLyricLine = null
+                    lyricPicker.cancel()
+                },
+                onDismiss = { editingLyricLine = null },
             )
         }
         lyricsShare?.let { request ->
@@ -1636,25 +1652,11 @@ fun NowPlayingScreen(
                                 shareEnabled = lyricPicker.picks.isNotEmpty() &&
                                     !lyricPicker.overBudget,
                                 onCancel = lyricPicker.cancel,
-                                onShare = lyricPicker.share,
+                                onShare = lyricPicker.share,                                onEdit = editPicked,                                onDelete = deletePicked,                                editEnabled = lyricPicker.picks.size == 1,                                deleteEnabled = lyricPicker.picks.isNotEmpty(),
                             )
                         },
-                        romanizationToggle = {
-                            RomanizationToggleButton(
-                                state = lyricsTranslation.romanizationState,
-                                showingRomanization = lyricsTranslation.showingRomanization,
-                                enabled = !lyrics.isNullOrEmpty(),
-                                onClick = lyricsTranslation.toggleRomanization,
-                            )
-                        },
-                        translationToggle = {
-                            TranslationToggleButton(
-                                state = lyricsTranslation.translationState,
-                                showingTranslation = lyricsTranslation.showingTranslation,
-                                enabled = !lyrics.isNullOrEmpty(),
-                                onClick = lyricsTranslation.toggleTranslation,
-                            )
-                        },
+                        romanizationToggle = {},
+                        translationToggle = {},
                     ) { panelModifier ->
                         LyricsTranslationMotion(
                             trigger = lyricsTranslation.transition,
@@ -1772,7 +1774,7 @@ fun NowPlayingScreen(
         // A subview replaces that hero with an artwork-derived mesh, so it gets
         // only a modest floor rather than an opaque status-bar surface.
         val playerSubviewOpen = lyricsOpen || queueOpen || lyricsOffsetOpen ||
-            showAudioPipeline || showCast || showAudioOutput || showLyricsProviders ||
+            showAudioPipeline || showAudioOutput || showLyricsProviders ||
             lyricsShare != null
         val topGradientAlpha = if (playerSubviewOpen) {
             maxOf(artworkStatusScrimAlpha, SUBVIEW_STATUS_SCRIM_MIN_ALPHA)
@@ -1899,8 +1901,8 @@ fun NowPlayingScreen(
                     // half second lying across a list the finger was already
                     // scrolling.
                     .onGloballyPositioned { dismissBandSpace = it }
-                    .pointerInput(showAudioPipeline, showCast, panelScrolling) {
-                        if (showAudioPipeline || showCast || panelScrolling) return@pointerInput
+                    .pointerInput(showAudioPipeline, panelScrolling) {
+                        if (showAudioPipeline || panelScrolling) return@pointerInput
                         awaitEachGesture {
                             // Unconsumed on purpose, as the blanket version was:
                             // the collapsed sleeve's own clickable — the way back
@@ -2635,8 +2637,6 @@ fun NowPlayingScreen(
                                     credits = remember(song.artist, song.artists, song.artistId) {
                                         artistCredits(song.artist, song.artists, song.artistId)
                                     },
-                                    album = song.albumName,
-                                    onOpenAlbum = onOpenAlbum,
                                     style = MaterialTheme.typography.titleLarge.copy(
                                         fontWeight = FontWeight.W500,
                                         fontSize = 20.sp,
@@ -2648,6 +2648,12 @@ fun NowPlayingScreen(
                                     // waits a beat before it joins in.
                                     startDelayMillis = if (titleOverflowing) MARQUEE_ARTIST_STAGGER_MS else 0L,
                                     onOpenArtist = onOpenArtist,
+                                )
+                                AlbumCreditLine(
+                                    album = song.albumName,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.W500),
+                                    color = Color.White.copy(alpha = 0.45f),
+                                    onOpenAlbum = onOpenAlbum,
                                 )
                             }
                         }
@@ -2718,52 +2724,6 @@ fun NowPlayingScreen(
                             )
                         }
 
-                    // Floated over the foot of the lyrics rather than placed in
-                    // the controls below them. In the controls it was a row of
-                    // layout like any other, and the bottom block is measured at
-                    // its natural height — so the button's 34dp came straight
-                    // off the panel above it and the lyrics lost a line. Drawn
-                    // here it costs the panel nothing and still reads as sitting
-                    // on top of the half player, because that is where it is.
-                    //
-                    // Arrives and leaves on the controls' own fade: the panel is
-                    // for reading, and a control parked over the words when
-                    // nobody asked for the controls is one more thing between
-                    // the reader and them.
-                    val translateShown = lyricsPanelVisible && lyricsControlsOpen
-                    val translateFade by animateFloatAsState(
-                        targetValue = if (translateShown) 1f else 0f,
-                        animationSpec = tween(if (translateShown) 220 else 160),
-                        label = "translateFade",
-                    )
-                    if (translateFade > 0.01f && !lyricPicker.picking) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .graphicsLayer { alpha = translateFade },
-                        ) {
-                            RomanizationToggleButton(
-                                state = lyricsTranslation.romanizationState,
-                                showingRomanization = lyricsTranslation.showingRomanization,
-                                enabled = translateShown && !lyrics.isNullOrEmpty(),
-                                onClick = lyricsTranslation.toggleRomanization,
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .graphicsLayer { alpha = translateFade },
-                        ) {
-                            TranslationToggleButton(
-                                state = lyricsTranslation.translationState,
-                                showingTranslation = lyricsTranslation.showingTranslation,
-                                // Not tappable on the way out: a disc at 20%
-                                // opacity is on its way to gone, not a target.
-                                enabled = translateShown && !lyrics.isNullOrEmpty(),
-                                onClick = lyricsTranslation.toggleTranslation,
-                            )
-                        }
-                    }
                     // The bar arrives and leaves without a transition of its own:
                     // it is an instruction over the words, and one that has to
                     // be legible the instant it is on. Anything that animated
@@ -2773,7 +2733,7 @@ fun NowPlayingScreen(
                             shareEnabled = lyricPicker.picks.isNotEmpty() &&
                                 !lyricPicker.overBudget,
                             onCancel = lyricPicker.cancel,
-                            onShare = lyricPicker.share,
+                            onShare = lyricPicker.share,                            onEdit = editPicked,                            onDelete = deletePicked,                            editEnabled = lyricPicker.picks.size == 1,                            deleteEnabled = lyricPicker.picks.isNotEmpty(),
                             modifier = Modifier.align(Alignment.BottomCenter),
                         )
                     }

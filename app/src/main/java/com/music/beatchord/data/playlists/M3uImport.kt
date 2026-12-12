@@ -14,8 +14,11 @@ import com.music.beatchord.data.model.Song
  */
 object M3uImport {
 
-    /** One `#EXTINF`-stamped line, or a bare path where there was no stamp. */
-    data class Entry(val title: String?, val path: String)
+    /**
+     * One playlist row: a path where the format has one, a title, and an artist
+     * where the format keeps it apart (CSV, XSPF). See [PlaylistFormats].
+     */
+    data class Entry(val title: String?, val path: String, val artist: String? = null)
 
     private val EXTINF = Regex("""^#EXTINF:[^,]*,?(.*)$""")
 
@@ -51,35 +54,61 @@ object M3uImport {
 
         val byPath = HashMap<String, Song>(songs.size)
         val byFileName = HashMap<String, Song>(songs.size)
-        val byTitle = HashMap<String, Song>(songs.size)
+        val byTitle = HashMap<String, MutableList<Song>>(songs.size)
         songs.forEach { song ->
             song.localPath?.let { path ->
                 byPath[normalize(path)] = song
                 byPath.putIfAbsent(normalize(fileName(path)), song)
                 byFileName.putIfAbsent(normalize(fileName(path)), song)
             }
-            byTitle.putIfAbsent(normalize(song.title), song)
+            byTitle.getOrPut(loose(song.title)) { mutableListOf() } += song
+        }
+
+        // Same title, preferring the one whose artist agrees.
+        fun byName(title: String, artist: String?): Song? {
+            val candidates = byTitle[loose(title)] ?: return null
+            if (artist.isNullOrBlank()) return candidates.first()
+            val credited = artist.split(',', '&', ';').map(::loose).filter { it.isNotEmpty() }
+            return candidates.firstOrNull { c -> credited.any { loose(c.artist).contains(it) } }
+                ?: candidates.first()
         }
 
         val seen = HashSet<Long>(entries.size)
         return entries.mapNotNull { entry ->
-            val key = normalize(entry.path)
-            val song = byPath[key]
-                ?: byFileName[normalize(fileName(entry.path))]
-                ?: entry.title?.let { byTitle[normalize(it)] }
+            val path = entry.path.takeIf { it.isNotBlank() }
+            val title = entry.title
+            val song = path?.let { byPath[normalize(it)] ?: byFileName[normalize(fileName(it))] }
+                ?: title?.let { byName(it, entry.artist) }
+                // "Artist - Title", as M3U #EXTINF lines and text lists write it.
+                ?: title?.takeIf { entry.artist == null && " - " in it }?.let {
+                    val (left, right) = it.split(" - ", limit = 2)
+                    byName(right, left) ?: byName(left, right)
+                }
             song?.takeIf { seen.add(it.localId()) }
         }
     }
+
+    private val VERSION_SUFFIX = Regex("""\s[-\u2013]\s.*(remaster|version|edit|mix|live|mono|stereo).*$""")
+    private val BRACKETED = Regex("""[(\[][^)\]]*[)\]]""")
+
+    /** Case, punctuation, "(feat. …)", "[Remastered]" and " - Remastered 2011" ignored. */
+    private fun loose(value: String): String =
+        value.lowercase().replace(VERSION_SUFFIX, "").replace(BRACKETED, "").filter { it.isLetterOrDigit() }
+            .ifEmpty { value.trim().lowercase() }
 
     /** The playlist's own name, minus the extension and minus any directory. */
     fun titleOf(displayName: String?): String =
         displayName?.substringBeforeLast('.')?.trim()?.ifBlank { null } ?: "Imported playlist"
 
-    /** [uri] decoded to text. Throws if the file cannot be read. */
-    fun read(context: Context, uri: Uri): String =
-        context.contentResolver.openInputStream(uri)
-            ?.use { it.readBytes().decodeToString() }
+    /** [uri] decoded to text (UTF-8, or UTF-16 by its BOM). Throws if the file cannot be read. */
+    fun read(context: Context, uri: Uri): String {
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             ?: error("Could not open the playlist file")
+        // Apple Music / iTunes "Export Playlist" writes UTF-16.
+        val utf16 = bytes.size >= 2 && ((bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte()) ||
+            (bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte()))
+        return if (utf16) String(bytes, Charsets.UTF_16).removePrefix("\uFEFF") else bytes.decodeToString()
+    }
 
     // Windows paths and Unix ones both land here, so the separator is settled
     // before anything is cut off the end.

@@ -123,6 +123,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val artist: String,
         val durationMs: Long,
         val album: String?,
+        val localUri: String? = null,
+        val localPath: String? = null,
     )
 
     private var currentLyricsRequest: LyricsRequest? = null
@@ -135,7 +137,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * than leaving the last answer sitting on a player that would now find a
      * different one.
      */
-    private var lyricsFor: Pair<String, Set<LyricsSource>>? = null
+    private var lyricsFor: Triple<String, Set<LyricsSource>, Boolean>? = null
+    /** Whether the network was allowed for the lookup [lyricsFor] names. */
+    private var lyricsOnlineTried = false
 
     /**
      * Called as the playing track changes; cheap no-op when already loaded.
@@ -154,14 +158,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         album: String? = null,
         localUri: String? = null,
         localPath: String? = null,
+        /**
+         * Whether the network may be asked: only while the lyrics view is open,
+         * and never in offline mode. Otherwise only the file, the cache and a
+         * .lrc sidecar are read.
+         */
+        online: Boolean = false,
     ) {
         val sources = if (AppSettings.syncedLyrics.value) {
             AppSettings.lyricsSources.value
         } else {
             emptySet()
         }
-        val key = videoId to sources
-        if (lyricsFor == key) return
+        val key = Triple(videoId, sources, AppSettings.offlineLyrics.value)
+        // Same track: done, unless the network is now allowed and was not yet asked.
+        if (lyricsFor == key && (!online || lyricsOnlineTried || !_lyrics.value.isNullOrEmpty())) return
         // The duration lands a beat after the track, and a database match needs
         // it. Turned away here rather than inside the job below: claiming the
         // lookup first and giving it up asynchronously means the very re-trigger
@@ -171,9 +182,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // pausing is when the duration is most likely to arrive a frame late.
         if (localUri == null && durationMs <= 0L) return
         lyricsFor = key
+        lyricsOnlineTried = online
         lyricsGeneration += 1
         val generation = lyricsGeneration
-        currentLyricsRequest = LyricsRequest(videoId, title, artist, durationMs, album)
+        currentLyricsRequest = LyricsRequest(videoId, title, artist, durationMs, album, localUri, localPath)
         selectedLyricsSource = null
         manualLyricsJobs.values.forEach(Job::cancel)
         manualLyricsJobs.clear()
@@ -196,6 +208,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // only needed to *match* a track against a stranger's database, and
             // nothing is being matched here — these lyrics were written into
             // this exact file, for this exact recording.
+            // A line the listener fixed beats everything, the file's own tag included.
+            com.music.beatchord.data.lyrics.LocalLyricsStore.get(getApplication(), videoId, title, artist, localUri, localPath)
+                ?.takeIf { it.edited }
+                ?.let { edited ->
+                    _lyrics.value = edited.lines
+                    _lyricsSource.value = null
+                    _lyricsChecked.value = true
+                    return@launch
+                }
             if (localUri != null) {
                 EmbeddedLyrics.forUri(getApplication(), localUri)?.let { embedded ->
                     _lyrics.value = embedded
@@ -223,6 +244,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
 
+            if (!online) {
+                // Nothing on the device. Offline mode says so; otherwise the
+                // lyrics view asks the network once it is opened.
+                _lyricsChecked.value = AppSettings.offlineLyrics.value
+                return@launch
+            }
             if (durationMs <= 0L) {
                 // Duration arrives a beat after the track does; wait for it.
                 lyricsFor = null
@@ -257,10 +284,40 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
+     * Fixes or removes lines of the lyrics on screen: index → new text, or null
+     * to drop the line. Kept on the device (cache and .lrc beside the file) and
+     * read before anything else next time.
+     */
+    fun editLyrics(edits: Map<Int, String?>) {
+        val request = currentLyricsRequest ?: return
+        val current = _lyrics.value ?: return
+        val updated = current.mapIndexedNotNull { i, line ->
+            if (i !in edits) line
+            // New words lose the old per-word timing; the line keeps its start.
+            else edits[i]?.let { line.copy(text = it, words = emptyList(), background = null) }
+        }
+        _lyrics.value = updated
+        viewModelScope.launch {
+            com.music.beatchord.data.lyrics.LocalLyricsStore.save(
+                context = getApplication(),
+                videoId = request.videoId,
+                title = request.title,
+                artist = request.artist,
+                localUri = request.localUri,
+                localPath = request.localPath,
+                lines = updated,
+                source = _lyricsSource.value,
+                edited = true,
+            )
+        }
+    }
+
+    /**
      * Selects a provider from the player drawer. Completed hits are applied
      * from memory; misses are inert; only an untouched provider goes online.
      */
     fun selectLyricsProvider(source: LyricsSource) {
+        if (AppSettings.offlineLyrics.value) return
         val request = currentLyricsRequest ?: return
         when (_lyricsProviderStates.value[source]) {
             LyricsProviderState.FOUND -> {
@@ -353,6 +410,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     private val _detailStack = MutableStateFlow<List<DetailPage>>(emptyList())
     val detailStack: StateFlow<List<DetailPage>> = _detailStack.asStateFlow()
+
+    /** Genre → its tracks, from each file's own genre tag. Rebuilt with Home. */
+    private val _genres = MutableStateFlow<Map<String, List<Song>>>(emptyMap())
+    val genres: StateFlow<Map<String, List<Song>>> = _genres.asStateFlow()
 
     // ---- Library and playlists ---------------------------------------------
 
@@ -668,18 +729,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 libraryStale = true
             }
         }
+        viewModelScope.launch {
+            // The heart is tapped from the player; the Library's Favorites row follows it.
+            LocalPlaylistStore.favorites.collect { fav ->
+                val page = (_library.value as? UiState.Success)?.data ?: return@collect
+                _library.value = UiState.Success(
+                    page.copy(shelves = page.shelves.map { if (it.key == "favorites") favoritesShelf(fav.songs) else it }),
+                )
+            }
+        }
         loadLibrarySongs()
         viewModelScope.launch {
             // drop(1): the current value is just the setting as it stands, not
             // a change to it.
-            AppSettings.filterNonMusicAudio.drop(1).collect {
+            combine(
+                AppSettings.filterNonMusicAudio,
+                AppSettings.minAudioSeconds,
+                AppSettings.hiddenFolders,
+            ) { a, b, c -> Triple(a, b, c) }.drop(1).collect {
                 // Which files are music decides every shelf, so both feeds are
                 // now out of date — and the folder page, if it is open.
                 homeStale = true
                 libraryStale = true
-                if (_detailStack.value.any { page -> page.browseId == "local:all" }) {
-                    reloadLocalDetail("local:all")
-                }
+                loadLibrarySongs()
+                _detailStack.value.forEach { page -> reloadLocalDetail(page.browseId) }
             }
         }
     }
@@ -731,7 +804,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // The Playlists tab reads the local playlist store directly, so
                 // there is no feed of ours behind it to re-read.
                 Feed.EXPLORE -> Unit
-                Feed.LIBRARY -> fetchLibrary()
+                // Search reads its own copy of the library, so a file edit or a
+                // newly granted permission has to reach it too.
+                Feed.LIBRARY -> {
+                    fetchLibrary()
+                    loadLibrarySongs()
+                }
             }
             _refreshing.value = _refreshing.value - feed
         }
@@ -740,6 +818,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Tapping a tab should leave any pushed page behind. */
     fun clearDetail() {
         if (_detailStack.value.isNotEmpty()) _detailStack.value = emptyList()
+    }
+
+    /** After a file was deleted, moved or retagged: every list that shows it, again. */
+    fun afterFileChange() {
+        refresh(Feed.HOME)
+        refresh(Feed.LIBRARY)
+        _detailStack.value.forEach { reloadLocalDetail(it.browseId) }
+    }
+
+    /** Every local read, again: after the storage permission is granted. */
+    fun reloadAfterPermission() {
+        loadHome()
+        loadLibrary()
+        loadLibrarySongs()
+        reloadLocalDetail("local:all")
     }
 
     fun loadHome() {
@@ -777,8 +870,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
 
             // 2. Artists (shuffled each time app opens)
-            val artists = localSongs.groupBy { it.artist }
-                .filterKeys { it.isNotBlank() && it != "Unknown Artist" }
+            // Split on "feat." and friends, so one artist's features don't scatter into rows of their own.
+            val artists = com.music.beatchord.data.model.ArtistCredits.index(localSongs)
+                .filterKeys { it.isNotBlank() && it != "Unknown Artist" && it != "<unknown>" }
                 .map { (artist, songs) ->
                     ShelfItem(
                         title = artist,
@@ -795,37 +889,74 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
 
             // 3. Albums (shuffled each time app opens)
-            val albums = localSongs.groupBy { it.albumName }
-                .filterKeys { !it.isNullOrBlank() }
-                .map { (album, songs) ->
-                    ShelfItem(
-                        title = album!!,
-                        subtitle = songs.firstOrNull()?.artist ?: "",
-                        thumbnailUrl = songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        videoId = null,
-                        browseId = "local:album:$album",
-                    )
-                }
-                .shuffled()
-                .take(15)
+            val albums = albumItems(localSongs, localSongs).shuffled().take(15)
             if (albums.isNotEmpty()) {
                 shelves.add(HomeShelf(title = text(R.string.shelf_albums), items = albums, key = "albums"))
             }
 
-            // 4. Quick Picks (shuffled each time app opens)
-            shelves.add(
-                HomeShelf(
-                    title = text(R.string.shelf_quick_picks),
-                    items = localSongs.shuffled().take(15).map { it.toLocalShelfItem() },
-                    key = "quick_picks",
+            // 4. Genres (shuffled), from the files' genre tags
+            val genres = genreIndex(localSongs)
+            _genres.value = genres
+            val genreItems = genres.map { (genre, songs) ->
+                ShelfItem(
+                    title = genre,
+                    subtitle = trackCount(songs.size),
+                    thumbnailUrl = songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
+                    videoId = null,
+                    browseId = "local:genre:$genre",
                 )
-            )
+            }.shuffled().take(15)
+            if (genreItems.isNotEmpty()) {
+                shelves.add(HomeShelf(title = text(R.string.shelf_genres), items = genreItems, key = "genres"))
+            }
 
             if (isCurrentHomeLoad(generation)) {
                 _home.value = UiState.Success(shelves)
             }
         }
     }
+
+    /**
+     * One card per album among [songs]; [library] decides how credits split.
+     * With [artist], the card opens only that artist's tracks on the album.
+     */
+    private fun albumItems(songs: List<Song>, library: List<Song>, artist: String? = null): List<ShelfItem> {
+        val knownArtists = com.music.beatchord.data.model.ArtistCredits.knownArtists(library)
+        return songs.groupBy { it.albumName }
+            .filterKeys { !it.isNullOrBlank() }
+            .map { (album, albumSongs) ->
+                ShelfItem(
+                    title = album!!,
+                    subtitle = albumSongs.firstOrNull()?.artist
+                        ?.let { com.music.beatchord.data.model.ArtistCredits.primary(it, knownArtists) } ?: "",
+                    thumbnailUrl = albumSongs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
+                    videoId = null,
+                    browseId = "local:album:$album" + (artist?.let { "$ALBUM_ARTIST_SEP$it" } ?: ""),
+                )
+            }
+    }
+
+    /** Genre → tracks, spelled as first seen; "rock" and "Rock" are one genre. */
+    private fun genreIndex(songs: List<Song>): Map<String, List<Song>> {
+        val byTrack = com.music.beatchord.data.stats.TrackGenres.byTrack(getApplication())
+        val names = HashMap<String, String>()
+        val out = LinkedHashMap<String, MutableList<Song>>()
+        songs.forEach { song ->
+            val genres = byTrack[song.videoId] ?: song.localPath?.let { byTrack[it] } ?: return@forEach
+            genres.forEach { g ->
+                val name = names.getOrPut(g.lowercase(Locale.ROOT)) { g }
+                out.getOrPut(name) { mutableListOf() } += song
+            }
+        }
+        return out.toSortedMap(String.CASE_INSENSITIVE_ORDER)
+    }
+
+    private fun favoritesShelf(favorites: List<Song>) = HomeShelf(
+        title = text(R.string.shelf_favorites),
+        subtitle = if (favorites.isEmpty()) text(R.string.auto_empty_liked_subtitle) else trackCount(favorites.size),
+        items = favorites.take(15).map { it.toLocalShelfItem().copy(browseId = "library:favorites") },
+        key = "favorites",
+    )
 
     private fun Song.toLocalShelfItem(): ShelfItem = ShelfItem(
         title = title,
@@ -888,7 +1019,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             .filter { it.second > 0 }
             .sortedByDescending { it.second }
             .map { it.first }
-        if (mostPlayed.isNotEmpty()) {
+        run {
             val mostPlayedItems = mostPlayed.take(15).map { song ->
                 val p = playsMap[song.videoId] ?: playsMap[song.localUri] ?: 0
                 ShelfItem(
@@ -980,6 +1111,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
 
+        shelves.add(favoritesShelf(LocalPlaylistStore.favorites.value.songs))
+        val order = listOf("all_songs", "favorites", "recently_added", "recently_played", "most_played", "never_played")
+        shelves.sortBy { order.indexOf(it.key) }
+
         _library.value = UiState.Success(
             LibraryPage(
                 likedSongs = emptyList(),
@@ -990,6 +1125,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     companion object {
+        /** Splits "local:album:<album><SEP><artist>"; no album name holds a unit separator. */
+        private const val ALBUM_ARTIST_SEP = '\u001F'
+
         fun browseTypeOf(browseId: String, fallback: BrowseType = BrowseType.OTHER): BrowseType = when {
             browseId.startsWith("local:artist:") -> BrowseType.ARTIST
             browseId.startsWith("local:album:") -> BrowseType.ALBUM
@@ -1041,6 +1179,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         thumbnailUrl = page?.artwork ?: it.thumbnailUrl,
                         title = page?.title ?: it.title,
                         subtitle = page?.credit ?: it.subtitle,
+                        sections = page?.sections ?: it.sections,
                     )
                 } else {
                     it
@@ -1061,6 +1200,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val title: String? = null,
         val credit: String? = null,
         val artwork: String? = null,
+        val sections: List<HomeShelf> = emptyList(),
     )
 
     /**
@@ -1082,7 +1222,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 artwork = playlist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
             )
         }
-        if (browseId == "local:all" || browseId == "local:artists" || browseId == "local:albums") {
+        if (browseId == "local:all" || browseId == "local:artists" || browseId == "local:albums" || browseId == "local:genres") {
             if (!LocalMediaRepository.hasStoragePermission(context)) {
                 return LocalPage(songs = UiState.Error(text(R.string.storage_required_read)))
             }
@@ -1090,6 +1230,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val title = when (browseId) {
                 "local:artists" -> context.getString(R.string.shelf_artists)
                 "local:albums" -> context.getString(R.string.shelf_albums)
+                "local:genres" -> context.getString(R.string.shelf_genres)
                 else -> null
             }
             return LocalPage(
@@ -1103,21 +1244,52 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (browseId.startsWith("local:artist:")) {
             val artist = browseId.removePrefix("local:artist:")
-            val songs = localSongs().filter { it.artist.equals(artist, ignoreCase = true) }
+            val library = localSongs()
+            val songs = com.music.beatchord.data.model.ArtistCredits.songsBy(artist, library)
+            // Top songs: the ones this listener plays most come first.
+            val plays = runCatching { ListeningStats.getTrackPlaysMap() }.getOrDefault(emptyMap())
+            val top = songs.sortedByDescending { plays[it.videoId] ?: 0 }
+            val albums = albumItems(songs, library, artist)
             return LocalPage(
                 songs = if (songs.isEmpty()) {
                     UiState.Error(text(R.string.no_local_audio_found))
                 } else {
-                    UiState.Success(songs)
+                    UiState.Success(top)
                 },
-                title = artist,
+                title = com.music.beatchord.data.model.ArtistCredits.primary(artist),
+                credit = trackCount(songs.size),
+                artwork = songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
+                sections = if (albums.isEmpty()) emptyList() else listOf(HomeShelf(title = text(R.string.shelf_albums), items = albums, key = "artist_albums")),
+            )
+        }
+        if (browseId.startsWith("local:artistsongs:")) {
+            val artist = browseId.removePrefix("local:artistsongs:")
+            val songs = com.music.beatchord.data.model.ArtistCredits.songsBy(artist, localSongs())
+                .sortedBy { it.title.lowercase(Locale.ROOT) }
+            return LocalPage(
+                songs = if (songs.isEmpty()) UiState.Error(text(R.string.no_local_audio_found)) else UiState.Success(songs),
+                title = com.music.beatchord.data.model.ArtistCredits.primary(artist),
+                credit = trackCount(songs.size),
+                artwork = songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
+            )
+        }
+        if (browseId.startsWith("local:genre:")) {
+            val genre = browseId.removePrefix("local:genre:")
+            val songs = genreIndex(localSongs()).entries.firstOrNull { it.key.equals(genre, ignoreCase = true) }?.value.orEmpty()
+            return LocalPage(
+                songs = if (songs.isEmpty()) UiState.Error(text(R.string.no_local_audio_found)) else UiState.Success(songs),
+                title = genre,
                 credit = trackCount(songs.size),
                 artwork = songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
             )
         }
         if (browseId.startsWith("local:album:")) {
-            val album = browseId.removePrefix("local:album:")
-            val songs = localSongs().filter { it.albumName.equals(album, ignoreCase = true) }
+            val album = browseId.removePrefix("local:album:").substringBefore(ALBUM_ARTIST_SEP)
+            val artist = browseId.substringAfter(ALBUM_ARTIST_SEP, "").ifEmpty { null }
+            val library = localSongs()
+            // Opened from an artist page: just the tracks that artist is on.
+            val pool = if (artist == null) library else com.music.beatchord.data.model.ArtistCredits.songsBy(artist, library)
+            val songs = pool.filter { it.albumName.equals(album, ignoreCase = true) }
             return LocalPage(
                 songs = if (songs.isEmpty()) {
                     UiState.Error(text(R.string.no_local_audio_found))
@@ -1173,7 +1345,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val page = localPage(browseId) ?: return@launch
             _detailStack.value = _detailStack.value.map {
-                if (it.browseId == browseId) it.copy(songs = page.songs) else it
+                if (it.browseId == browseId) it.copy(songs = page.songs, sections = page.sections) else it
             }
         }
     }

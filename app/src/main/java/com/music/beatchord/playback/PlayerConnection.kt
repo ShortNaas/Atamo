@@ -250,7 +250,8 @@ fun MediaItem.toSong() = Song(
     artistId = mediaMetadata.extras?.getString(EXTRA_ARTIST_ID),
     artists = mediaMetadata.extras?.artistsFromBundle() ?: emptyList(),
     albumId = mediaMetadata.extras?.getString(EXTRA_ALBUM_ID),
-    albumName = mediaMetadata.albumTitle?.toString(),
+    albumName = mediaMetadata.albumTitle?.toString()?.ifBlank { null }
+        ?: com.music.beatchord.data.LocalMediaRepository.albumOf(mediaId),
     isExplicit = mediaMetadata.extras?.takeIf { it.containsKey(EXTRA_EXPLICIT) }
         ?.getBoolean(EXTRA_EXPLICIT),
     isVideo = mediaMetadata.extras?.getBoolean(EXTRA_IS_VIDEO) == true,
@@ -431,7 +432,7 @@ fun Song.toMediaItemOrNull(): MediaItem? {
                 // without it. It is also what the Replay's album chart is counted
                 // on: read back off the player, a track with no album here is a
                 // track that cannot be filed under one.
-                .setAlbumTitle(albumName)
+                .setAlbumTitle(albumName ?: com.music.beatchord.data.LocalMediaRepository.albumOf(videoId))
                 // Sized here rather than left as stored: this is what the lock
                 // screen, the notification and Android Auto draw, all of them
                 // large, and none of them go back for a better copy later.
@@ -488,7 +489,7 @@ fun Song.toMediaItem(): MediaItem = toMediaItemOrNull() ?: MediaItem.Builder()
         MediaMetadata.Builder()
             .setTitle(title)
             .setArtist(artist)
-            .setAlbumTitle(albumName)
+            .setAlbumTitle(albumName ?: com.music.beatchord.data.LocalMediaRepository.albumOf(videoId))
             .setArtworkUri(artworkAt(NOTIFICATION_ART_PX)?.toUri())
             .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
             .setIsPlayable(false)

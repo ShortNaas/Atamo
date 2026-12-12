@@ -193,6 +193,30 @@ object LocalPlaylistStore {
         }
     }
 
+    /** The stored playlists (Favorites included) as JSON, for [com.music.beatchord.data.stats.Backup]. */
+    fun exportJson(): String? = if (this::prefs.isInitialized) prefs.getString(KEY_PLAYLISTS, null) else null
+
+    /**
+     * Replaces every playlist with a backup's. A track's id is its content URI,
+     * which differs on another phone, so a song this library doesn't know by id
+     * is re-linked to the file with the same title and artist.
+     */
+    fun importJson(raw: String, library: List<Song>) {
+        JSONArray(raw) // refuse anything that isn't a playlist list before overwriting
+        prefs.edit().putString(KEY_PLAYLISTS, raw).commit()
+        load()
+        val byId = library.associateBy { it.videoId }
+        val byName = library.groupBy { it.title.trim().lowercase() to it.artist.trim().lowercase() }
+        val relinked = _playlists.value.map { pl ->
+            pl.copy(songs = pl.songs.map { s ->
+                byId[s.videoId] ?: byName[s.title.trim().lowercase() to s.artist.trim().lowercase()]?.firstOrNull() ?: s
+            })
+        }
+        _playlists.value = relinked
+        _favorites.value = relinked.firstOrNull { it.id == FAVORITES_ID } ?: _favorites.value
+        persist(relinked)
+    }
+
     fun addSongsToPlaylist(id: String, newSongs: List<Song>) {
         val cleanId = id.removePrefix("local:playlist:").removePrefix("VL")
         val updated = _playlists.value.map {

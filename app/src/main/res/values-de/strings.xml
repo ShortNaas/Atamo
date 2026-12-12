@@ -1003,15 +1003,6 @@
 
 
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="cast_dialog_title">Cast</string>
-    <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
-    <string name="cast_searching">Looking for devices…</string>
-    <string name="cast_searching_hint">Your phone and the receiver need to be on the same Wi-Fi network.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
-    <string name="cast_stop">Stop casting</string>
-    <string name="cast_track_unsupported">This track can\'t be cast</string>
-    <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
     <string name="audio_pipeline_subtitle">Live-Signalweg vom Decoder bis zur Ausgabe</string>
 
     <string name="pipeline_track_info">Track Info</string>
@@ -1153,6 +1144,7 @@
     <string name="time_listened">Time Listened</string>
     <string name="no_songs_for_selection">No songs found for this selection</string>
     <string name="playlist_import">Import</string>
+    <string name="playlist_export">Export</string>
     <string name="playlist_imported">Imported %1$s</string>
     <string name="playlist_import_empty">No songs from that playlist are on this device</string>
     <string name="playlist_import_failed">Import failed: %1$s</string>
@@ -1189,4 +1181,80 @@
 
 
     <string name="chinese_simplified">Chinese (Simplified)</string>
+    <string name="sleep_timer_custom">Benutzerdefiniert</string>
+    <string name="sleep_timer_start">Timer starten</string>
+    <string name="song_action_info">Info</string>
+    <string name="tag_field_title">Titel</string>
+    <string name="tag_field_artist">Künstler</string>
+    <string name="tag_field_album">Album</string>
+    <string name="tag_field_album_artist">Albumkünstler</string>
+    <string name="tag_field_composer">Komponist</string>
+    <string name="tag_field_genre">Genre</string>
+    <string name="tag_field_year">Jahr</string>
+    <string name="tag_field_track">Titelnummer</string>
+    <string name="tag_field_disc">CD-Nummer</string>
+    <string name="tag_field_comment">Kommentar</string>
+    <string name="tag_field_lyrics">Songtext</string>
+    <string name="tag_artwork">Cover</string>
+    <string name="tag_artwork_change">Ändern</string>
+    <string name="tag_edit_unsupported">Tags in .%1$s-Dateien können nicht bearbeitet werden</string>
+    <string name="tags_updated">Tags aktualisiert</string>
+    <string name="tags_update_failed">Tags konnten nicht aktualisiert werden</string>
+    <string name="file_change_denied">BeatChord durfte diese Datei nicht ändern</string>
+    <string name="delete_music_title">Musik löschen</string>
+    <string name="delete_music_message">„%1$s“ dauerhaft von deinem Gerät löschen?</string>
+    <string name="music_deleted">„%1$s“ gelöscht</string>
+    <string name="music_delete_failed">„%1$s“ konnte nicht gelöscht werden</string>
+    <string name="move_music_title">Musik in Ordner verschieben</string>
+    <string name="move_music_message">Ordner für „%1$s“ wählen:</string>
+    <string name="music_moved">Verschoben nach %1$s</string>
+    <string name="music_move_failed">Datei konnte nicht verschoben werden</string>
+    <string name="info_file_name">Dateiname</string>
+    <string name="info_location">Speicherort</string>
+    <string name="info_size">Größe</string>
+    <string name="info_format">Format</string>
+    <string name="info_duration">Dauer</string>
+    <string name="info_bitrate">Bitrate</string>
+    <string name="info_sample_rate">Abtastrate</string>
+    <string name="info_bit_depth">Bittiefe</string>
+    <string name="info_channels">Kanäle</string>
+    <string name="info_lossless">Verlustfrei</string>
+    <string name="info_embedded_artwork">Eingebettetes Cover</string>
+    <string name="info_date_added">Hinzugefügt am</string>
+    <string name="info_date_modified">Geändert am</string>
+    <string name="info_play_count">Wiedergaben</string>
+    <string name="info_uri">Inhalts-URI</string>
+    <string name="yes">Ja</string>
+    <string name="no">Nein</string>
+    <string name="move_here">Hierher verschieben</string>
+    <string name="new_folder">Neuer Ordner</string>
+    <string name="folder_name">Ordnername</string>
+    <string name="shelf_genres">Genres</string>
+    <string name="shelf_favorites">Favoriten</string>
+    <string name="export_playlist">Playlist exportieren</string>
+    <string name="export_format_m3u8">VLC, Poweramp, Musicolet, foobar2000, Windows und die meisten anderen Player</string>
+    <string name="export_format_pls">Winamp, AIMP und Clementine</string>
+    <string name="export_format_xspf">VLC, Clementine, Strawberry und Audacious</string>
+    <string name="export_format_csv">Spotify, Apple Music, YouTube Music, Tidal, Deezer – über TuneMyMusic, Soundiiz oder Exportify</string>
+    <string name="export_format_txt">Eine einfache Liste, ein „Künstler - Titel“ pro Zeile</string>
+    <string name="export_format_mpl">Musicolet</string>
+    <string name="playlist_exported">Playlist exportiert</string>
+    <string name="playlist_export_failed">Playlist konnte nicht exportiert werden</string>
+    <plurals name="genre_count">
+        <item quantity="one">%1$d Genre</item>
+        <item quantity="other">%1$d Genres</item>
+    </plurals>
+    <string name="offline_lyrics">Offline-Modus</string>
+    <string name="offline_lyrics_subtitle">Nur Songtexte, die schon auf dem Gerät sind: in der Datei, als .lrc daneben oder früher gespeichert. Nichts wird abgerufen.</string>
+    <string name="blocklist_short_audio">Kurze Audios ausblenden</string>
+    <string name="blocklist_shorter_than">Kürzer als %1$d s</string>
+    <string name="blocklist_off">Aus</string>
+    <string name="blocklist_hidden_folders">Ausgeblendete Ordner</string>
+    <string name="blocklist_none">Keine</string>
+    <string name="blocklist_hide_folder">Tippe auf einen Ordner, um ihn auszublenden</string>
+    <string name="blocklist_show_again">Wieder anzeigen</string>
+    <plurals name="blocklist_hidden_count">
+        <item quantity="one">%1$d Ordner ausgeblendet</item>
+        <item quantity="other">%1$d Ordner ausgeblendet</item>
+    </plurals>
 </resources>

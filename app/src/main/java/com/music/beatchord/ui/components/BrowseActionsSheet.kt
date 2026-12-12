@@ -139,8 +139,7 @@ fun BrowseActionsSheet(
      */
     onReorder: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
-    onExportM3u8: (() -> Unit)? = null,
-    onExportMpl: (() -> Unit)? = null,
+    onExport: (() -> Unit)? = null,
     /**
      * [SongActionsPresentation.Menu] draws only the rows, compact, for the
      * popup a held card lifts into — [HeldContextMenu] shows the card itself,
@@ -219,11 +218,8 @@ fun BrowseActionsSheet(
             onReorder?.let {
                 ActionRow(Icons.Rounded.SwapVert, stringResource(R.string.reorder_songs), onClick = it)
             }
-            onExportM3u8?.let {
-                ActionRow(Icons.Rounded.Share, "Export as M3U8", onClick = it)
-            }
-            onExportMpl?.let {
-                ActionRow(Icons.Rounded.Share, "Export as Musicolet (.mpl)", onClick = it)
+            onExport?.let {
+                ActionRow(Icons.Rounded.Share, stringResource(R.string.export_playlist), onClick = it)
             }
             if (onDelete != null) {
                 if (confirmingDelete) {

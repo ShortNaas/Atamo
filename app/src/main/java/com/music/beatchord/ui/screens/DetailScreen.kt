@@ -1,5 +1,7 @@
 package com.music.beatchord.ui.screens
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.font.FontWeight
 import android.os.Build
 import com.music.beatchord.R
 
@@ -125,7 +127,7 @@ import com.music.beatchord.ui.theme.rememberArtworkPalette
 import kotlin.math.roundToInt
 import java.util.Locale
 
-private const val MAX_ARTIST_SONGS = 20
+private const val MAX_ARTIST_SONGS = 8
 private const val SONGS_PER_COLUMN = 4
 private const val ARTIST_ROW_MAX_ITEMS = 5
 
@@ -211,6 +213,8 @@ fun DetailScreen(
      */
     songSort: SongSort,
     contentPadding: PaddingValues,
+    /** Artist pages: opens every song by the artist, not just the top ones. */
+    onAllSongs: (() -> Unit)? = null,
 ) {
     val rawSongs = (page.songs as? UiState.Success)?.data.orEmpty()
     val songs = remember(rawSongs, songSort) { rawSongs.sortedForDetail(songSort) }
@@ -221,6 +225,13 @@ fun DetailScreen(
         rawSongs.withIndex().associate { (i, s) -> s.videoId to i + 1 }
     }
     val isArtist = page.type == BrowseType.ARTIST
+    // Top songs show how often this listener played each one.
+    var artistPlays by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    LaunchedEffect(isArtist, page.songs) {
+        if (isArtist) {
+            artistPlays = runCatching { com.music.beatchord.data.stats.ListeningStats.getTrackPlaysMap() }.getOrDefault(emptyMap())
+        }
+    }
     val palette = rememberArtworkPalette(imageUrl = page.thumbnailUrl)
 
     // Narrowing the running order in place — the release equivalent of the
@@ -387,6 +398,7 @@ fun DetailScreen(
                                                         onLongPress = { onSongLongPress(song) },
                                                         isCurrent = song.isSameTrackAs(currentSong),
                                                         isPlaying = song.isSameTrackAs(currentSong) && isPlaying,
+                                                        plays = artistPlays[song.videoId] ?: 0,
                                                     )
                                                 }
                                             }
@@ -469,6 +481,19 @@ fun DetailScreen(
                                         onLongPress = { onSectionItemLongPress(item) },
                                     )
                                 }
+                            }
+                        }
+                    }
+
+                    if (isArtist && onAllSongs != null && songs.isNotEmpty()) {
+                        item(key = "all-songs") {
+                            Box(Modifier.padding(top = 22.dp).clickable(onClick = onAllSongs)) {
+                                SectionHeading(
+                                    title = stringResource(R.string.shelf_all_songs),
+                                    palette = palette,
+                                    onShowAll = onAllSongs,
+                                    horizontalPadding = ARTIST_CONTENT_GUTTER,
+                                )
                             }
                         }
                     }
@@ -1135,6 +1160,7 @@ private fun CompactSongRow(
     onLongPress: () -> Unit,
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
+    plays: Int = 0,
 ) {
     Row(
         modifier = Modifier
@@ -1170,6 +1196,20 @@ private fun CompactSongRow(
                 color = palette.onBackgroundVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+            )
+        }
+        // Shown for every top song, 0 too, so the column stays even.
+        run {
+            Spacer(Modifier.width(8.dp))
+            // Number only, right-aligned in a fixed column so counts line up.
+            Text(
+                text = "$plays",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = palette.accent,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = Modifier.widthIn(min = 32.dp),
             )
         }
         RowMoreButton(onClick = onLongPress, tint = palette.onBackgroundVariant)

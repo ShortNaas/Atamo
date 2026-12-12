@@ -985,15 +985,6 @@
 
 
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="cast_dialog_title">Cast</string>
-    <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
-    <string name="cast_searching">Looking for devices…</string>
-    <string name="cast_searching_hint">Your phone and the receiver need to be on the same Wi-Fi network.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
-    <string name="cast_stop">Stop casting</string>
-    <string name="cast_track_unsupported">This track can\'t be cast</string>
-    <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
     <string name="audio_pipeline_subtitle">实时信号路径，从解码器到输出</string>
 
     <string name="pipeline_track_info">Track Info</string>
@@ -1133,6 +1124,7 @@
     <string name="time_listened">Time Listened</string>
     <string name="no_songs_for_selection">No songs found for this selection</string>
     <string name="playlist_import">Import</string>
+    <string name="playlist_export">Export</string>
     <string name="playlist_imported">Imported %1$s</string>
     <string name="playlist_import_empty">No songs from that playlist are on this device</string>
     <string name="playlist_import_failed">Import failed: %1$s</string>
@@ -1167,4 +1159,78 @@
 
 
 
+    <string name="sleep_timer_custom">自定义</string>
+    <string name="sleep_timer_start">开始计时</string>
+    <string name="song_action_info">信息</string>
+    <string name="tag_field_title">标题</string>
+    <string name="tag_field_artist">艺人</string>
+    <string name="tag_field_album">专辑</string>
+    <string name="tag_field_album_artist">专辑艺人</string>
+    <string name="tag_field_composer">作曲</string>
+    <string name="tag_field_genre">流派</string>
+    <string name="tag_field_year">年份</string>
+    <string name="tag_field_track">音轨号</string>
+    <string name="tag_field_disc">碟片号</string>
+    <string name="tag_field_comment">注释</string>
+    <string name="tag_field_lyrics">歌词</string>
+    <string name="tag_artwork">封面</string>
+    <string name="tag_artwork_change">更换</string>
+    <string name="tag_edit_unsupported">无法编辑 .%1$s 文件的标签</string>
+    <string name="tags_updated">标签已更新</string>
+    <string name="tags_update_failed">无法更新标签</string>
+    <string name="file_change_denied">BeatChord 未获准修改此文件</string>
+    <string name="delete_music_title">删除音乐</string>
+    <string name="delete_music_message">要从设备中永久删除“%1$s”吗？</string>
+    <string name="music_deleted">已删除“%1$s”</string>
+    <string name="music_delete_failed">无法删除“%1$s”</string>
+    <string name="move_music_title">移动音乐到文件夹</string>
+    <string name="move_music_message">为“%1$s”选择文件夹：</string>
+    <string name="music_moved">已移动到 %1$s</string>
+    <string name="music_move_failed">无法移动文件</string>
+    <string name="info_file_name">文件名</string>
+    <string name="info_location">位置</string>
+    <string name="info_size">大小</string>
+    <string name="info_format">格式</string>
+    <string name="info_duration">时长</string>
+    <string name="info_bitrate">比特率</string>
+    <string name="info_sample_rate">采样率</string>
+    <string name="info_bit_depth">位深度</string>
+    <string name="info_channels">声道</string>
+    <string name="info_lossless">无损</string>
+    <string name="info_embedded_artwork">内嵌封面</string>
+    <string name="info_date_added">添加日期</string>
+    <string name="info_date_modified">修改日期</string>
+    <string name="info_play_count">播放次数</string>
+    <string name="info_uri">内容 URI</string>
+    <string name="yes">是</string>
+    <string name="no">否</string>
+    <string name="move_here">移到此处</string>
+    <string name="new_folder">新建文件夹</string>
+    <string name="folder_name">文件夹名称</string>
+    <string name="shelf_genres">流派</string>
+    <string name="shelf_favorites">收藏</string>
+    <string name="export_playlist">导出播放列表</string>
+    <string name="export_format_m3u8">VLC、Poweramp、Musicolet、foobar2000、Windows 及大多数播放器</string>
+    <string name="export_format_pls">Winamp、AIMP 和 Clementine</string>
+    <string name="export_format_xspf">VLC、Clementine、Strawberry 和 Audacious</string>
+    <string name="export_format_csv">Spotify、Apple Music、YouTube Music、Tidal、Deezer（通过 TuneMyMusic、Soundiiz 或 Exportify）</string>
+    <string name="export_format_txt">纯文本列表，每行一个“艺人 - 标题”</string>
+    <string name="export_format_mpl">Musicolet</string>
+    <string name="playlist_exported">播放列表已导出</string>
+    <string name="playlist_export_failed">无法导出播放列表</string>
+    <plurals name="genre_count">
+        <item quantity="other">%1$d 个流派</item>
+    </plurals>
+    <string name="offline_lyrics">离线模式</string>
+    <string name="offline_lyrics_subtitle">只用设备上已有的歌词：文件内、旁边的 .lrc 或之前保存的。不会下载任何内容。</string>
+    <string name="blocklist_short_audio">隐藏短音频</string>
+    <string name="blocklist_shorter_than">短于 %1$d 秒</string>
+    <string name="blocklist_off">关闭</string>
+    <string name="blocklist_hidden_folders">隐藏的文件夹</string>
+    <string name="blocklist_none">无</string>
+    <string name="blocklist_hide_folder">点按文件夹以隐藏</string>
+    <string name="blocklist_show_again">重新显示</string>
+    <plurals name="blocklist_hidden_count">
+        <item quantity="other">已隐藏 %1$d 个文件夹</item>
+    </plurals>
 </resources>

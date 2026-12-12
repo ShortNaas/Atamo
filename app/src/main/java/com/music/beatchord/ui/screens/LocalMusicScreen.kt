@@ -41,6 +41,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -113,6 +114,7 @@ import androidx.compose.ui.res.painterResource
 const val LOCAL_TAB_SONGS = 0
 const val LOCAL_TAB_ARTISTS = 1
 const val LOCAL_TAB_ALBUMS = 2
+const val LOCAL_TAB_GENRES = 3
 
 /**
  * Local Music folder view with three tabs: Songs (default), Artists, Albums.
@@ -127,6 +129,8 @@ const val LOCAL_TAB_ALBUMS = 2
 @Composable
 fun LocalMusicScreen(
     songs: List<Song>,
+    /** Genre → tracks, from the files' genre tags. */
+    genres: Map<String, List<Song>> = emptyMap(),
     onSongClick: (List<Song>, Int) -> Unit,
     onSongLongPress: (Song) -> Unit,
     onSongSwipe: (Song) -> Unit,
@@ -252,6 +256,15 @@ fun LocalMusicScreen(
                     leaveDrillDown()
                 },
             )
+            LocalTab(
+                icon = Icons.Rounded.Category,
+                label = stringResource(R.string.shelf_genres),
+                selected = selectedTab == LOCAL_TAB_GENRES,
+                onClick = {
+                    selectedTab = LOCAL_TAB_GENRES
+                    leaveDrillDown()
+                },
+            )
         }
 
         // ── Content ──────────────────────────────────────────────────────────
@@ -323,7 +336,7 @@ fun LocalMusicScreen(
 
                 key == "tab:$LOCAL_TAB_ARTISTS" -> {
                     val artists = remember(sortedSongs, searchQuery) {
-                        sortedSongs.groupBy { it.artist }
+                        com.music.beatchord.data.model.ArtistCredits.index(sortedSongs)
                             .entries
                             .filter { searchQuery.isBlank() || it.key.contains(searchQuery, ignoreCase = true) }
                             .sortedBy { it.key.lowercase(Locale.ROOT) }
@@ -338,6 +351,25 @@ fun LocalMusicScreen(
                         },
                         onArtistLongPress = onCollectionLongPress,
                         contentPadding = bodyContentPadding,
+                    )
+                }
+
+                key == "tab:$LOCAL_TAB_GENRES" -> {
+                    val genreEntries = remember(genres, searchQuery) {
+                        genres.entries.filter { searchQuery.isBlank() || it.key.contains(searchQuery, ignoreCase = true) }
+                    }
+                    ArtistsTab(
+                        artists = genreEntries,
+                        viewType = viewType,
+                        onArtistClick = { genre, genreSongs ->
+                            drillDownLabel = genre
+                            drillDownSongs = genreSongs
+                            drillDownArt = null
+                        },
+                        onArtistLongPress = onCollectionLongPress,
+                        contentPadding = bodyContentPadding,
+                        icon = Icons.Rounded.Category,
+                        countPlural = R.plurals.genre_count,
                     )
                 }
 
@@ -531,6 +563,8 @@ private fun ArtistsTab(
     onArtistClick: (String, List<Song>) -> Unit,
     onArtistLongPress: ((String, List<Song>) -> Unit)?,
     contentPadding: PaddingValues,
+    icon: ImageVector = Icons.Rounded.Person,
+    countPlural: Int = R.plurals.artist_count,
 ) {
     if (viewType == LibraryViewType.GRID) {
         val gridState = rememberLazyGridState()
@@ -549,8 +583,8 @@ private fun ArtistsTab(
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 SectionHeader(
-                    icon = Icons.Rounded.Person,
-                    title = pluralStringResource(R.plurals.artist_count, artists.size, artists.size),
+                    icon = icon,
+                    title = pluralStringResource(countPlural, artists.size, artists.size),
                     modifier = Modifier.padding(horizontal = 0.dp, vertical = 10.dp),
                 )
             }
@@ -573,8 +607,8 @@ private fun ArtistsTab(
         ) {
             item {
                 SectionHeader(
-                    icon = Icons.Rounded.Person,
-                    title = pluralStringResource(R.plurals.artist_count, artists.size, artists.size),
+                    icon = icon,
+                    title = pluralStringResource(countPlural, artists.size, artists.size),
                 )
             }
             items(artists, key = { it.key }) { (artist, artistSongs) ->

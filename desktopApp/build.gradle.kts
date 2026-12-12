@@ -47,10 +47,6 @@ private fun localProperty(name: String): String = rootProject.file("local.proper
     ?.takeIf { it.isNotBlank() }
     ?: System.getenv(name).orEmpty().trim()
 
-// Last.fm signs every request with these, so signing in from inside the app
-// needs them at hand. Supplied locally and never committed, as on Android.
-val lastfmApiKey = localProperty("LASTFM_API_KEY")
-val lastfmSecret = localProperty("LASTFM_SECRET")
 
 plugins {
     id("org.jetbrains.kotlin.jvm")
@@ -360,14 +356,11 @@ val windowsPortableAssemble by tasks.registering {
     val appJar = tasks.named<Jar>("jar").flatMap { it.archiveFile }
     val runtime = configurations.named("runtimeClasspath")
     val version = appVersion
-    val lastfmKey = lastfmApiKey
-    val lastfmSharedSecret = lastfmSecret
     val mainClass = composeMainClass
     // Declared, not implied.
     inputs.file(appJar)
     inputs.files(runtime)
     inputs.property("version", version)
-    inputs.property("lastfm", lastfmKey.isNotBlank())
     inputs.property("mainClass", mainClass)
     outputs.dir(stage)
     doLast {
@@ -396,9 +389,6 @@ val windowsPortableAssemble by tasks.registering {
                 appendLine("set \"RUNNER=java\"")
                 appendLine("if defined JAVA_HOME set \"RUNNER=%JAVA_HOME%\\bin\\java\"")
                 append("\"%RUNNER%\" -Dbeatchord.version=$version")
-                if (lastfmKey.isNotBlank() && lastfmSharedSecret.isNotBlank()) {
-                    append(" -Dbeatchord.lastfm.key=$lastfmKey -Dbeatchord.lastfm.secret=$lastfmSharedSecret")
-                }
                 appendLine(" -cp \"%HERE%lib\\*\" $mainClass %*")
                 appendLine("endlocal")
             },
@@ -470,9 +460,6 @@ compose.desktop {
         jvmArgs("-Xmx512m")
         jvmArgs("-XX:+UseG1GC", "-XX:G1PeriodicGCInterval=20000", "-XX:G1PeriodicGCSystemLoadThreshold=0")
         jvmArgs("-Dbeatchord.version=$appVersion")
-        if (lastfmApiKey.isNotBlank() && lastfmSecret.isNotBlank()) {
-            jvmArgs("-Dbeatchord.lastfm.key=$lastfmApiKey", "-Dbeatchord.lastfm.secret=$lastfmSecret")
-        }
 
         buildTypes.release.proguard {
             isEnabled.set(false)
@@ -518,7 +505,7 @@ compose.desktop {
 
             macOS {
                 iconFile.set(project.file("packaging/icons/AppIcon.icns"))
-                bundleID = "com.music.beatchord"
+                bundleID = "work.naas.beatchord"
                 appCategory = "public.app-category.music"
                 dockName = "BeatChord"
                 infoPlist {

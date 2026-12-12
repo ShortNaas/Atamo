@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.music.beatchord.data.lyrics.LyricLine
 import com.music.beatchord.data.lyrics.LyricsSource
-import com.music.beatchord.data.lyrics.LyricsTranslation
 import com.music.beatchord.data.model.Song
 import com.music.beatchord.data.settings.LastPlayerScreen
 import com.music.beatchord.data.settings.MixBlend
@@ -111,23 +110,13 @@ internal object DesktopPlayerHost : PlayerHost {
         trackId: String,
         lines: List<LyricLine>,
         targetLanguageTag: String,
-    ): LyricsTranslationResult =
-        when (val result = LyricsTranslation.translate(trackId, lines, targetLanguageTag)) {
-            is LyricsTranslation.Result.Translated -> LyricsTranslationResult.Translated(result.lines)
-            is LyricsTranslation.Result.SameLanguage -> LyricsTranslationResult.SameLanguage(result.language)
-            LyricsTranslation.Result.Unavailable -> LyricsTranslationResult.Unavailable
-        }
+    ): LyricsTranslationResult = LyricsTranslationResult.Unavailable // offline: only lyrics may use the network
 
     override suspend fun romanizeLyrics(
         trackId: String,
         lines: List<LyricLine>,
         targetLanguageTag: String,
-    ): LyricsRomanizationResult =
-        when (val result = LyricsTranslation.romanize(trackId, lines, targetLanguageTag)) {
-            is LyricsTranslation.RomanizationResult.Romanized -> LyricsRomanizationResult.Romanized(result.lines)
-            LyricsTranslation.RomanizationResult.AlreadyRomanized -> LyricsRomanizationResult.AlreadyRomanized
-            LyricsTranslation.RomanizationResult.Unavailable -> LyricsRomanizationResult.Unavailable
-        }
+    ): LyricsRomanizationResult = LyricsRomanizationResult.Unavailable
 
     /** The newest notice, for the window to show and clear. */
     val messages = MutableStateFlow<String?>(null)

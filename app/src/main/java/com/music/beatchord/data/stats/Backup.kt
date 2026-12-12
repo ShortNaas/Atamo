@@ -23,8 +23,8 @@ import java.time.format.DateTimeFormatter
  *
  * ## What is in it
  *
- * Every preference except credentials (see [AppSettings.exportPrefs]), and every
- * month of listening. Not the artwork cache: that is megabytes that re-fetch
+ * Every preference except credentials (see [AppSettings.exportPrefs]), every
+ * month of listening, and the playlists and Favorites. Not the artwork cache: that is megabytes that re-fetch
  * themselves, and a backup that is mostly cache is one nobody keeps.
  *
  * ## Typed values rather than a JSON object
@@ -69,6 +69,7 @@ object Backup {
                     PrefValue.of(value)?.let { key to it }
                 }.toMap(),
                 listening = buckets,
+                playlists = com.music.beatchord.data.spotify.LocalPlaylistStore.exportJson(),
             )
             val text = json.encodeToString(BackupFile.serializer(), file)
             context.contentResolver.openOutputStream(target, "wt")
@@ -98,7 +99,12 @@ object Backup {
                 "That backup was written by a newer version of BeatChord"
             }
 
+            file.playlists?.let { org.json.JSONArray(it) } // validated before anything is replaced
             ListeningStats.importAll(file.listening)
+            file.playlists?.let { raw ->
+                val library = com.music.beatchord.data.LocalMediaRepository.getLocalMusic(context)
+                com.music.beatchord.data.spotify.LocalPlaylistStore.importJson(raw, library)
+            }
             AppSettings.importPrefs(file.settings.mapValues { it.value.decoded() })
             // Shares AppSettings' preference file, so it has already been
             // overwritten by the line above — it just doesn't know yet.
@@ -138,6 +144,8 @@ object Backup {
         val exportedAt: String = "",
         val settings: Map<String, PrefValue> = emptyMap(),
         val listening: List<StoredBucket> = emptyList(),
+        /** Playlists and Favorites, as [com.music.beatchord.data.spotify.LocalPlaylistStore] stores them. Null in older backups. */
+        val playlists: String? = null,
     )
 
     /** One preference, with the type it has to be restored as. */

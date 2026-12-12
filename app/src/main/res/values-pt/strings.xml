@@ -1004,15 +1004,6 @@
 
 
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="cast_dialog_title">Cast</string>
-    <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
-    <string name="cast_searching">Looking for devices…</string>
-    <string name="cast_searching_hint">Your phone and the receiver need to be on the same Wi-Fi network.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
-    <string name="cast_stop">Stop casting</string>
-    <string name="cast_track_unsupported">This track can\'t be cast</string>
-    <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
     <string name="audio_pipeline_subtitle">Caminho do sinal ao vivo, do decodificador à saída</string>
 
     <string name="pipeline_track_info">Track Info</string>
@@ -1154,6 +1145,7 @@
     <string name="time_listened">Time Listened</string>
     <string name="no_songs_for_selection">No songs found for this selection</string>
     <string name="playlist_import">Import</string>
+    <string name="playlist_export">Export</string>
     <string name="playlist_imported">Imported %1$s</string>
     <string name="playlist_import_empty">No songs from that playlist are on this device</string>
     <string name="playlist_import_failed">Import failed: %1$s</string>
@@ -1167,4 +1159,80 @@
     <string name="chinese_traditional">Chinese (Traditional)</string>
     <string name="pipeline_pcm_data_rate" translatable="false">PCM Data Rate</string>
     <string name="chinese_simplified">Chinese (Simplified)</string>
+    <string name="sleep_timer_custom">Personalizado</string>
+    <string name="sleep_timer_start">Iniciar timer</string>
+    <string name="song_action_info">Informações</string>
+    <string name="tag_field_title">Título</string>
+    <string name="tag_field_artist">Artista</string>
+    <string name="tag_field_album">Álbum</string>
+    <string name="tag_field_album_artist">Artista do álbum</string>
+    <string name="tag_field_composer">Compositor</string>
+    <string name="tag_field_genre">Gênero</string>
+    <string name="tag_field_year">Ano</string>
+    <string name="tag_field_track">Número da faixa</string>
+    <string name="tag_field_disc">Número do disco</string>
+    <string name="tag_field_comment">Comentário</string>
+    <string name="tag_field_lyrics">Letra</string>
+    <string name="tag_artwork">Capa</string>
+    <string name="tag_artwork_change">Alterar</string>
+    <string name="tag_edit_unsupported">Não é possível editar tags de arquivos .%1$s</string>
+    <string name="tags_updated">Tags atualizadas</string>
+    <string name="tags_update_failed">Não foi possível atualizar as tags</string>
+    <string name="file_change_denied">O BeatChord não recebeu permissão para alterar este arquivo</string>
+    <string name="delete_music_title">Excluir música</string>
+    <string name="delete_music_message">Excluir “%1$s” permanentemente do seu dispositivo?</string>
+    <string name="music_deleted">“%1$s” excluída</string>
+    <string name="music_delete_failed">Não foi possível excluir “%1$s”</string>
+    <string name="move_music_title">Mover música para pasta</string>
+    <string name="move_music_message">Escolha uma pasta para “%1$s”:</string>
+    <string name="music_moved">Movida para %1$s</string>
+    <string name="music_move_failed">Não foi possível mover o arquivo</string>
+    <string name="info_file_name">Nome do arquivo</string>
+    <string name="info_location">Local</string>
+    <string name="info_size">Tamanho</string>
+    <string name="info_format">Formato</string>
+    <string name="info_duration">Duração</string>
+    <string name="info_bitrate">Taxa de bits</string>
+    <string name="info_sample_rate">Taxa de amostragem</string>
+    <string name="info_bit_depth">Profundidade de bits</string>
+    <string name="info_channels">Canais</string>
+    <string name="info_lossless">Sem perdas</string>
+    <string name="info_embedded_artwork">Capa incorporada</string>
+    <string name="info_date_added">Data de adição</string>
+    <string name="info_date_modified">Data de modificação</string>
+    <string name="info_play_count">Reproduções</string>
+    <string name="info_uri">URI do conteúdo</string>
+    <string name="yes">Sim</string>
+    <string name="no">Não</string>
+    <string name="move_here">Mover para cá</string>
+    <string name="new_folder">Nova pasta</string>
+    <string name="folder_name">Nome da pasta</string>
+    <string name="shelf_genres">Gêneros</string>
+    <string name="shelf_favorites">Favoritos</string>
+    <string name="export_playlist">Exportar playlist</string>
+    <string name="export_format_m3u8">VLC, Poweramp, Musicolet, foobar2000, Windows e a maioria dos players</string>
+    <string name="export_format_pls">Winamp, AIMP e Clementine</string>
+    <string name="export_format_xspf">VLC, Clementine, Strawberry e Audacious</string>
+    <string name="export_format_csv">Spotify, Apple Music, YouTube Music, Tidal, Deezer, pelo TuneMyMusic, Soundiiz ou Exportify</string>
+    <string name="export_format_txt">Uma lista simples, um “Artista - Título” por linha</string>
+    <string name="export_format_mpl">Musicolet</string>
+    <string name="playlist_exported">Playlist exportada</string>
+    <string name="playlist_export_failed">Não foi possível exportar a playlist</string>
+    <plurals name="genre_count">
+        <item quantity="one">%1$d gênero</item>
+        <item quantity="other">%1$d gêneros</item>
+    </plurals>
+    <string name="offline_lyrics">Modo offline</string>
+    <string name="offline_lyrics_subtitle">Só letras que já estão no aparelho: no arquivo, num .lrc ao lado ou salvas antes. Nada é baixado.</string>
+    <string name="blocklist_short_audio">Ocultar áudios curtos</string>
+    <string name="blocklist_shorter_than">Menos de %1$d s</string>
+    <string name="blocklist_off">Desativado</string>
+    <string name="blocklist_hidden_folders">Pastas ocultas</string>
+    <string name="blocklist_none">Nenhuma</string>
+    <string name="blocklist_hide_folder">Toque em uma pasta para ocultá-la</string>
+    <string name="blocklist_show_again">Mostrar de novo</string>
+    <plurals name="blocklist_hidden_count">
+        <item quantity="one">%1$d pasta oculta</item>
+        <item quantity="other">%1$d pastas ocultas</item>
+    </plurals>
 </resources>

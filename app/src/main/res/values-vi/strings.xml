@@ -974,33 +974,6 @@
 
 
     <string name="copy_code">Copy code</string>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    <string name="cast_dialog_title">Cast</string>
-    <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
-    <string name="cast_searching">Looking for devices…</string>
-    <string name="cast_searching_hint">Your phone and the receiver need to be on the same Wi-Fi network.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
-    <string name="cast_stop">Stop casting</string>
-    <string name="cast_track_unsupported">This track can\'t be cast</string>
-    <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
     <string name="audio_pipeline_subtitle">Live signal path, decoder to output</string>
     <string name="song_added_to_playlist">Added to playlist</string>
     <string name="song_already_in_playlist">Already in playlist</string>
@@ -1072,6 +1045,7 @@
     <string name="time_listened">Time Listened</string>
     <string name="no_songs_for_selection">No songs found for this selection</string>
     <string name="playlist_import">Import</string>
+    <string name="playlist_export">Export</string>
     <string name="playlist_imported">Imported %1$s</string>
     <string name="playlist_import_empty">No songs from that playlist are on this device</string>
     <string name="playlist_import_failed">Import failed: %1$s</string>
@@ -1119,4 +1093,78 @@
 
 
     <string name="chinese_simplified">Chinese (Simplified)</string>
+    <string name="sleep_timer_custom">Tùy chỉnh</string>
+    <string name="sleep_timer_start">Bắt đầu hẹn giờ</string>
+    <string name="song_action_info">Thông tin</string>
+    <string name="tag_field_title">Tiêu đề</string>
+    <string name="tag_field_artist">Nghệ sĩ</string>
+    <string name="tag_field_album">Album</string>
+    <string name="tag_field_album_artist">Nghệ sĩ album</string>
+    <string name="tag_field_composer">Nhà soạn nhạc</string>
+    <string name="tag_field_genre">Thể loại</string>
+    <string name="tag_field_year">Năm</string>
+    <string name="tag_field_track">Số bài</string>
+    <string name="tag_field_disc">Số đĩa</string>
+    <string name="tag_field_comment">Bình luận</string>
+    <string name="tag_field_lyrics">Lời bài hát</string>
+    <string name="tag_artwork">Ảnh bìa</string>
+    <string name="tag_artwork_change">Thay đổi</string>
+    <string name="tag_edit_unsupported">Không thể sửa thẻ của tệp .%1$s</string>
+    <string name="tags_updated">Đã cập nhật thẻ</string>
+    <string name="tags_update_failed">Không thể cập nhật thẻ</string>
+    <string name="file_change_denied">BeatChord không được phép thay đổi tệp này</string>
+    <string name="delete_music_title">Xóa nhạc</string>
+    <string name="delete_music_message">Xóa vĩnh viễn “%1$s” khỏi thiết bị?</string>
+    <string name="music_deleted">Đã xóa “%1$s”</string>
+    <string name="music_delete_failed">Không thể xóa “%1$s”</string>
+    <string name="move_music_title">Chuyển nhạc vào thư mục</string>
+    <string name="move_music_message">Chọn thư mục cho “%1$s”:</string>
+    <string name="music_moved">Đã chuyển đến %1$s</string>
+    <string name="music_move_failed">Không thể chuyển tệp</string>
+    <string name="info_file_name">Tên tệp</string>
+    <string name="info_location">Vị trí</string>
+    <string name="info_size">Kích thước</string>
+    <string name="info_format">Định dạng</string>
+    <string name="info_duration">Thời lượng</string>
+    <string name="info_bitrate">Tốc độ bit</string>
+    <string name="info_sample_rate">Tần số lấy mẫu</string>
+    <string name="info_bit_depth">Độ sâu bit</string>
+    <string name="info_channels">Kênh</string>
+    <string name="info_lossless">Lossless</string>
+    <string name="info_embedded_artwork">Ảnh bìa nhúng</string>
+    <string name="info_date_added">Ngày thêm</string>
+    <string name="info_date_modified">Ngày sửa đổi</string>
+    <string name="info_play_count">Lượt phát</string>
+    <string name="info_uri">URI nội dung</string>
+    <string name="yes">Có</string>
+    <string name="no">Không</string>
+    <string name="move_here">Chuyển đến đây</string>
+    <string name="new_folder">Thư mục mới</string>
+    <string name="folder_name">Tên thư mục</string>
+    <string name="shelf_genres">Thể loại</string>
+    <string name="shelf_favorites">Yêu thích</string>
+    <string name="export_playlist">Xuất danh sách phát</string>
+    <string name="export_format_m3u8">VLC, Poweramp, Musicolet, foobar2000, Windows và hầu hết trình phát khác</string>
+    <string name="export_format_pls">Winamp, AIMP và Clementine</string>
+    <string name="export_format_xspf">VLC, Clementine, Strawberry và Audacious</string>
+    <string name="export_format_csv">Spotify, Apple Music, YouTube Music, Tidal, Deezer, qua TuneMyMusic, Soundiiz hoặc Exportify</string>
+    <string name="export_format_txt">Danh sách đơn giản, mỗi dòng một “Nghệ sĩ - Tên bài”</string>
+    <string name="export_format_mpl">Musicolet</string>
+    <string name="playlist_exported">Đã xuất danh sách phát</string>
+    <string name="playlist_export_failed">Không thể xuất danh sách phát</string>
+    <plurals name="genre_count">
+        <item quantity="other">%1$d thể loại</item>
+    </plurals>
+    <string name="offline_lyrics">Chế độ ngoại tuyến</string>
+    <string name="offline_lyrics_subtitle">Chỉ lời bài hát đã có trên thiết bị: trong tệp, trong .lrc bên cạnh hoặc đã lưu trước đó. Không tải gì về.</string>
+    <string name="blocklist_short_audio">Ẩn âm thanh ngắn</string>
+    <string name="blocklist_shorter_than">Ngắn hơn %1$d giây</string>
+    <string name="blocklist_off">Tắt</string>
+    <string name="blocklist_hidden_folders">Thư mục bị ẩn</string>
+    <string name="blocklist_none">Không có</string>
+    <string name="blocklist_hide_folder">Chạm vào thư mục để ẩn</string>
+    <string name="blocklist_show_again">Hiện lại</string>
+    <plurals name="blocklist_hidden_count">
+        <item quantity="other">Đã ẩn %1$d thư mục</item>
+    </plurals>
 </resources>

@@ -15,10 +15,6 @@
     <string name="autoplay_queue_description">מוזיקה דומה, נבחרה להתנגן בהמשך</string>
     <string name="bit_depth">%1$d-ביט</string>
     <string name="cancel">ביטול</string>
-    <string name="cast">Cast</string>
-    <string name="cast_casting">Casting</string>
-    <string name="cast_connecting">Connecting…</string>
-    <string name="cast_row_subtitle">Chromecast and Google Cast speakers</string>
     <string name="channel_count">%1$d ערוצים</string>
     <string name="choose_lyrics_provider">בחירת ספק מילים</string>
     <string name="clear">ניקוי</string>
@@ -186,4 +182,8 @@
     <string name="search_library_empty">מחפש את השירים בתיקיית המוזיקה המקומית שלכם.</string>
     <string name="search_library_hint">שירים, אמנים ואלבומים</string>
     <string name="search_library_no_results">אין דבר במוזיקה המקומית שתואם ל-„%1$s”.</string>
+    <string name="lyrics_edit">עריכה</string>
+    <string name="lyrics_delete">מחיקה</string>
+    <string name="lyrics_edit_line">עריכת שורה</string>
+    <string name="lyrics_save">שמירה</string>
 </resources>

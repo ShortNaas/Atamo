@@ -15,10 +15,6 @@
     <string name="autoplay_queue_description">相似音乐，已选定接下来播放</string>
     <string name="bit_depth">%1$d 位</string>
     <string name="cancel">取消</string>
-    <string name="cast">Cast</string>
-    <string name="cast_casting">Casting</string>
-    <string name="cast_connecting">Connecting…</string>
-    <string name="cast_row_subtitle">Chromecast and Google Cast speakers</string>
     <string name="channel_count">%1$d 声道</string>
     <string name="choose_lyrics_provider">选择歌词来源</string>
     <string name="clear">清除</string>
@@ -186,4 +182,8 @@
     <string name="search_library_empty">搜索本地音乐文件夹中的歌曲。</string>
     <string name="search_library_hint">歌曲、艺人和专辑</string>
     <string name="search_library_no_results">本地音乐中没有与「%1$s」匹配的内容。</string>
+    <string name="lyrics_edit">编辑</string>
+    <string name="lyrics_delete">删除</string>
+    <string name="lyrics_edit_line">编辑歌词行</string>
+    <string name="lyrics_save">保存</string>
 </resources>

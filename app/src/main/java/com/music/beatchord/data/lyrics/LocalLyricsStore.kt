@@ -14,6 +14,8 @@ data class CachedLyrics(
     val lines: List<LyricLine>,
     val source: LyricsSource?,
     val fetchedTimestampMs: Long,
+    /** The listener changed these lines; they win over the file's own tag. */
+    val edited: Boolean = false,
 )
 
 object LocalLyricsStore {
@@ -70,8 +72,8 @@ object LocalLyricsStore {
                     )
                 )
             }
-            if (lines.isNotEmpty()) {
-                CachedLyrics(lines, source, timestamp)
+            if (lines.isNotEmpty() || json.optBoolean("edited", false)) {
+                CachedLyrics(lines, source, timestamp, json.optBoolean("edited", false))
             } else {
                 null
             }
@@ -103,8 +105,10 @@ object LocalLyricsStore {
         localPath: String? = null,
         lines: List<LyricLine>,
         source: LyricsSource? = null,
+        edited: Boolean = false,
     ): Unit = withContext(Dispatchers.IO) {
-        if (lines.isEmpty()) return@withContext
+        // Edited down to nothing is still an edit: it must replace what was there.
+        if (lines.isEmpty() && !edited) return@withContext
         val key = keyFor(videoId, title, artist, localUri)
         val timestamp = System.currentTimeMillis()
 
@@ -112,6 +116,7 @@ object LocalLyricsStore {
             val json = JSONObject()
             json.put("timestamp", timestamp)
             json.put("source", source?.name)
+            if (edited) json.put("edited", true)
             val linesArray = JSONArray()
             lines.forEach { line ->
                 val obj = JSONObject()

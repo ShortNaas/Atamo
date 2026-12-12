@@ -941,15 +941,6 @@
 
 
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="cast_dialog_title">Cast</string>
-    <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
-    <string name="cast_searching">Looking for devices…</string>
-    <string name="cast_searching_hint">Your phone and the receiver need to be on the same Wi-Fi network.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
-    <string name="cast_stop">Stop casting</string>
-    <string name="cast_track_unsupported">This track can\'t be cast</string>
-    <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
     <string name="audio_pipeline_subtitle">Percorso del segnale in tempo reale, dal decoder all\'uscita</string>
 
     <string name="pipeline_track_info">Track Info</string>
@@ -1091,6 +1082,7 @@
     <string name="time_listened">Time Listened</string>
     <string name="no_songs_for_selection">No songs found for this selection</string>
     <string name="playlist_import">Import</string>
+    <string name="playlist_export">Export</string>
     <string name="playlist_imported">Imported %1$s</string>
     <string name="playlist_import_empty">No songs from that playlist are on this device</string>
     <string name="playlist_import_failed">Import failed: %1$s</string>
@@ -1129,4 +1121,80 @@
 
 
     <string name="chinese_simplified">Chinese (Simplified)</string>
+    <string name="sleep_timer_custom">Personalizzato</string>
+    <string name="sleep_timer_start">Avvia timer</string>
+    <string name="song_action_info">Info</string>
+    <string name="tag_field_title">Titolo</string>
+    <string name="tag_field_artist">Artista</string>
+    <string name="tag_field_album">Album</string>
+    <string name="tag_field_album_artist">Artista dell\'album</string>
+    <string name="tag_field_composer">Compositore</string>
+    <string name="tag_field_genre">Genere</string>
+    <string name="tag_field_year">Anno</string>
+    <string name="tag_field_track">Numero traccia</string>
+    <string name="tag_field_disc">Numero disco</string>
+    <string name="tag_field_comment">Commento</string>
+    <string name="tag_field_lyrics">Testo</string>
+    <string name="tag_artwork">Copertina</string>
+    <string name="tag_artwork_change">Cambia</string>
+    <string name="tag_edit_unsupported">Impossibile modificare i tag dei file .%1$s</string>
+    <string name="tags_updated">Tag aggiornati</string>
+    <string name="tags_update_failed">Impossibile aggiornare i tag</string>
+    <string name="file_change_denied">BeatChord non ha il permesso di modificare questo file</string>
+    <string name="delete_music_title">Elimina musica</string>
+    <string name="delete_music_message">Eliminare definitivamente “%1$s” dal dispositivo?</string>
+    <string name="music_deleted">“%1$s” eliminato</string>
+    <string name="music_delete_failed">Impossibile eliminare “%1$s”</string>
+    <string name="move_music_title">Sposta musica in una cartella</string>
+    <string name="move_music_message">Scegli una cartella per “%1$s”:</string>
+    <string name="music_moved">Spostato in %1$s</string>
+    <string name="music_move_failed">Impossibile spostare il file</string>
+    <string name="info_file_name">Nome file</string>
+    <string name="info_location">Posizione</string>
+    <string name="info_size">Dimensione</string>
+    <string name="info_format">Formato</string>
+    <string name="info_duration">Durata</string>
+    <string name="info_bitrate">Bitrate</string>
+    <string name="info_sample_rate">Frequenza di campionamento</string>
+    <string name="info_bit_depth">Profondità di bit</string>
+    <string name="info_channels">Canali</string>
+    <string name="info_lossless">Lossless</string>
+    <string name="info_embedded_artwork">Copertina incorporata</string>
+    <string name="info_date_added">Data di aggiunta</string>
+    <string name="info_date_modified">Data di modifica</string>
+    <string name="info_play_count">Riproduzioni</string>
+    <string name="info_uri">URI del contenuto</string>
+    <string name="yes">Sì</string>
+    <string name="no">No</string>
+    <string name="move_here">Sposta qui</string>
+    <string name="new_folder">Nuova cartella</string>
+    <string name="folder_name">Nome cartella</string>
+    <string name="shelf_genres">Generi</string>
+    <string name="shelf_favorites">Preferiti</string>
+    <string name="export_playlist">Esporta playlist</string>
+    <string name="export_format_m3u8">VLC, Poweramp, Musicolet, foobar2000, Windows e la maggior parte dei player</string>
+    <string name="export_format_pls">Winamp, AIMP e Clementine</string>
+    <string name="export_format_xspf">VLC, Clementine, Strawberry e Audacious</string>
+    <string name="export_format_csv">Spotify, Apple Music, YouTube Music, Tidal, Deezer, tramite TuneMyMusic, Soundiiz o Exportify</string>
+    <string name="export_format_txt">Un elenco semplice, un “Artista - Titolo” per riga</string>
+    <string name="export_format_mpl">Musicolet</string>
+    <string name="playlist_exported">Playlist esportata</string>
+    <string name="playlist_export_failed">Impossibile esportare la playlist</string>
+    <plurals name="genre_count">
+        <item quantity="one">%1$d genere</item>
+        <item quantity="other">%1$d generi</item>
+    </plurals>
+    <string name="offline_lyrics">Modalità offline</string>
+    <string name="offline_lyrics_subtitle">Solo testi già sul dispositivo: nel file, in un .lrc accanto o salvati prima. Non viene scaricato nulla.</string>
+    <string name="blocklist_short_audio">Nascondi audio brevi</string>
+    <string name="blocklist_shorter_than">Più corti di %1$d s</string>
+    <string name="blocklist_off">Disattivato</string>
+    <string name="blocklist_hidden_folders">Cartelle nascoste</string>
+    <string name="blocklist_none">Nessuna</string>
+    <string name="blocklist_hide_folder">Tocca una cartella per nasconderla</string>
+    <string name="blocklist_show_again">Mostra di nuovo</string>
+    <plurals name="blocklist_hidden_count">
+        <item quantity="one">%1$d cartella nascosta</item>
+        <item quantity="other">%1$d cartelle nascoste</item>
+    </plurals>
 </resources>

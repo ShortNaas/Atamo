@@ -23,16 +23,6 @@ val localProps = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-val lastfmApiKey: String = (
-    localProps.getProperty("LASTFM_API_KEY")
-        ?: System.getenv("LASTFM_API_KEY")
-        ?: ""
-    ).trim()
-val lastfmSecret: String = (
-    localProps.getProperty("LASTFM_SECRET")
-        ?: System.getenv("LASTFM_SECRET")
-        ?: ""
-    ).trim()
 
 /*
  * Where Listen Together's party server lives. Not a credential — it is a public
@@ -75,7 +65,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.music.beatchord"
+        applicationId = "work.naas.beatchord"
         // 26 keeps reach wide; real-time blur (RenderEffect) kicks in on API 31+,
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
@@ -86,8 +76,6 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Last.fm credentials are supplied locally and never committed.
-        buildConfigField("String", "LASTFM_API_KEY", "\"${lastfmApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
-        buildConfigField("String", "LASTFM_SECRET", "\"${lastfmSecret.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField(
             "String",
             "LISTEN_TOGETHER_SERVER",
@@ -118,12 +106,12 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationId = "com.dev.beatchord"
+            applicationId = "work.naas.beatchord.dev"
             resValue("string", "app_name", "BeatChord Dev")
         }
         create("prod") {
             dimension = "env"
-            // Matches defaultConfig — this is the package already shipped/installed.
+            // Matches defaultConfig (work.naas.beatchord; the original app was com.music.beatchord).
         }
     }
 
@@ -299,17 +287,14 @@ dependencies {
     // ---- Lyrics: HTML scraping (jsoup) is shared's; serialization for its JSON ----
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
 
+    // ---- Tag editor: reads/writes MP3, FLAC, M4A, OGG/Opus, WAV, AIFF tags and artwork ----
+    implementation("net.jthink:jaudiotagger:3.0.1")
+
     // ---- Automix: no ONNX runtime on Android ----
     // Beat This! and open-unmix (~30 MB with the runtime) were dropped to keep the
     // APK small; Automix runs on the DSP analysis alone. Desktop still ships them.
 
-    // ---- Casting: Google Cast sender + the route discovery it sits on ----
-    // The framework and the router only. media3-cast is left out on purpose:
-    // its CastPlayer hands the receiver whatever URI a MediaItem carries, and
-    // ours are `beatchord://` addresses that only the service's resolver can
-    // turn into a real stream — see [com.music.beatchord.playback.cast.CastPlayback].
-    implementation("com.google.android.gms:play-services-cast-framework:22.2.0")
-    implementation("androidx.mediarouter:mediarouter:1.8.1")
+    // No Google Cast: it pulled in Google Play services, and a receiver can't open files on this phone.
 
     testImplementation("junit:junit:4.13.2")
     // A real HTTP server for the addon tests. The addon protocol is entirely
@@ -346,10 +331,10 @@ val verifyDevInstall = tasks.register("verifyDevInstall") {
             .drop(1)
             .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 && it[1] == "device" }?.get(0) }
         serials.forEach { serial ->
-            logger.lifecycle("verifyDevInstall: compiling com.dev.beatchord on $serial")
+            logger.lifecycle("verifyDevInstall: compiling work.naas.beatchord.dev on $serial")
             ProcessBuilder(
                 adbPath, "-s", serial, "shell", "cmd", "package", "compile",
-                "-m", "verify", "-f", "com.dev.beatchord",
+                "-m", "verify", "-f", "work.naas.beatchord.dev",
             ).inheritIO().start().waitFor()
         }
     }

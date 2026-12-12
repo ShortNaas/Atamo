@@ -810,15 +810,6 @@
 
 
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="cast_dialog_title">Cast</string>
-    <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
-    <string name="cast_searching">Looking for devices…</string>
-    <string name="cast_searching_hint">Your phone and the receiver need to be on the same Wi-Fi network.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
-    <string name="cast_stop">Stop casting</string>
-    <string name="cast_track_unsupported">This track can\'t be cast</string>
-    <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
     <string name="audio_pipeline_subtitle">เส้นทางสัญญาณแบบเรียลไทม์ จากตัวถอดรหัสถึงเอาต์พุต</string>
 
     <string name="pipeline_track_info">Track Info</string>
@@ -1137,6 +1128,7 @@
     <string name="time_listened">Time Listened</string>
     <string name="no_songs_for_selection">No songs found for this selection</string>
     <string name="playlist_import">Import</string>
+    <string name="playlist_export">Export</string>
     <string name="playlist_imported">Imported %1$s</string>
     <string name="playlist_import_empty">No songs from that playlist are on this device</string>
     <string name="playlist_import_failed">Import failed: %1$s</string>
@@ -1150,4 +1142,78 @@
     <string name="chinese_simplified">Chinese (Simplified)</string>
     <string name="chinese_traditional">Chinese (Traditional)</string>
     <string name="pipeline_pcm_data_rate" translatable="false">PCM Data Rate</string>
+    <string name="sleep_timer_custom">กำหนดเอง</string>
+    <string name="sleep_timer_start">เริ่มตัวจับเวลา</string>
+    <string name="song_action_info">ข้อมูล</string>
+    <string name="tag_field_title">ชื่อเพลง</string>
+    <string name="tag_field_artist">ศิลปิน</string>
+    <string name="tag_field_album">อัลบั้ม</string>
+    <string name="tag_field_album_artist">ศิลปินอัลบั้ม</string>
+    <string name="tag_field_composer">ผู้แต่งเพลง</string>
+    <string name="tag_field_genre">แนวเพลง</string>
+    <string name="tag_field_year">ปี</string>
+    <string name="tag_field_track">หมายเลขแทร็ก</string>
+    <string name="tag_field_disc">หมายเลขแผ่น</string>
+    <string name="tag_field_comment">ความคิดเห็น</string>
+    <string name="tag_field_lyrics">เนื้อเพลง</string>
+    <string name="tag_artwork">ภาพปก</string>
+    <string name="tag_artwork_change">เปลี่ยน</string>
+    <string name="tag_edit_unsupported">แก้ไขแท็กของไฟล์ .%1$s ไม่ได้</string>
+    <string name="tags_updated">อัปเดตแท็กแล้ว</string>
+    <string name="tags_update_failed">อัปเดตแท็กไม่ได้</string>
+    <string name="file_change_denied">BeatChord ไม่ได้รับอนุญาตให้แก้ไขไฟล์นี้</string>
+    <string name="delete_music_title">ลบเพลง</string>
+    <string name="delete_music_message">ลบ “%1$s” ออกจากอุปกรณ์อย่างถาวรไหม</string>
+    <string name="music_deleted">ลบ “%1$s” แล้ว</string>
+    <string name="music_delete_failed">ลบ “%1$s” ไม่ได้</string>
+    <string name="move_music_title">ย้ายเพลงไปยังโฟลเดอร์</string>
+    <string name="move_music_message">เลือกโฟลเดอร์สำหรับ “%1$s”:</string>
+    <string name="music_moved">ย้ายไปที่ %1$s แล้ว</string>
+    <string name="music_move_failed">ย้ายไฟล์ไม่ได้</string>
+    <string name="info_file_name">ชื่อไฟล์</string>
+    <string name="info_location">ตำแหน่ง</string>
+    <string name="info_size">ขนาด</string>
+    <string name="info_format">รูปแบบ</string>
+    <string name="info_duration">ความยาว</string>
+    <string name="info_bitrate">บิตเรต</string>
+    <string name="info_sample_rate">อัตราการสุ่มตัวอย่าง</string>
+    <string name="info_bit_depth">ความลึกบิต</string>
+    <string name="info_channels">ช่องสัญญาณ</string>
+    <string name="info_lossless">ไม่สูญเสียคุณภาพ</string>
+    <string name="info_embedded_artwork">ภาพปกที่ฝังไว้</string>
+    <string name="info_date_added">วันที่เพิ่ม</string>
+    <string name="info_date_modified">วันที่แก้ไข</string>
+    <string name="info_play_count">จำนวนครั้งที่เล่น</string>
+    <string name="info_uri">URI ของเนื้อหา</string>
+    <string name="yes">ใช่</string>
+    <string name="no">ไม่</string>
+    <string name="move_here">ย้ายมาที่นี่</string>
+    <string name="new_folder">โฟลเดอร์ใหม่</string>
+    <string name="folder_name">ชื่อโฟลเดอร์</string>
+    <string name="shelf_genres">แนวเพลง</string>
+    <string name="shelf_favorites">รายการโปรด</string>
+    <string name="export_playlist">ส่งออกเพลย์ลิสต์</string>
+    <string name="export_format_m3u8">VLC, Poweramp, Musicolet, foobar2000, Windows และเพลเยอร์อื่นๆ ส่วนใหญ่</string>
+    <string name="export_format_pls">Winamp, AIMP และ Clementine</string>
+    <string name="export_format_xspf">VLC, Clementine, Strawberry และ Audacious</string>
+    <string name="export_format_csv">Spotify, Apple Music, YouTube Music, Tidal, Deezer ผ่าน TuneMyMusic, Soundiiz หรือ Exportify</string>
+    <string name="export_format_txt">รายการแบบธรรมดา บรรทัดละหนึ่ง “ศิลปิน - ชื่อเพลง”</string>
+    <string name="export_format_mpl">Musicolet</string>
+    <string name="playlist_exported">ส่งออกเพลย์ลิสต์แล้ว</string>
+    <string name="playlist_export_failed">ส่งออกเพลย์ลิสต์ไม่ได้</string>
+    <plurals name="genre_count">
+        <item quantity="other">%1$d แนวเพลง</item>
+    </plurals>
+    <string name="offline_lyrics">โหมดออฟไลน์</string>
+    <string name="offline_lyrics_subtitle">เฉพาะเนื้อเพลงที่มีในอุปกรณ์แล้ว: ในไฟล์ ใน .lrc ข้างไฟล์ หรือที่บันทึกไว้ก่อน ไม่มีการดาวน์โหลด</string>
+    <string name="blocklist_short_audio">ซ่อนเสียงสั้น</string>
+    <string name="blocklist_shorter_than">สั้นกว่า %1$d วินาที</string>
+    <string name="blocklist_off">ปิด</string>
+    <string name="blocklist_hidden_folders">โฟลเดอร์ที่ซ่อน</string>
+    <string name="blocklist_none">ไม่มี</string>
+    <string name="blocklist_hide_folder">แตะโฟลเดอร์เพื่อซ่อน</string>
+    <string name="blocklist_show_again">แสดงอีกครั้ง</string>
+    <plurals name="blocklist_hidden_count">
+        <item quantity="other">ซ่อน %1$d โฟลเดอร์</item>
+    </plurals>
 </resources>

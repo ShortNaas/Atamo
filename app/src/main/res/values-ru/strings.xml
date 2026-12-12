@@ -1029,15 +1029,6 @@
 
 
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="cast_dialog_title">Cast</string>
-    <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
-    <string name="cast_searching">Looking for devices…</string>
-    <string name="cast_searching_hint">Your phone and the receiver need to be on the same Wi-Fi network.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
-    <string name="cast_stop">Stop casting</string>
-    <string name="cast_track_unsupported">This track can\'t be cast</string>
-    <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
     <string name="audio_pipeline_subtitle">Путь сигнала в реальном времени, от декодера до выхода</string>
 
     <string name="pipeline_track_info">Track Info</string>
@@ -1183,6 +1174,7 @@
     <string name="time_listened">Time Listened</string>
     <string name="no_songs_for_selection">No songs found for this selection</string>
     <string name="playlist_import">Import</string>
+    <string name="playlist_export">Export</string>
     <string name="playlist_imported">Imported %1$s</string>
     <string name="playlist_import_empty">No songs from that playlist are on this device</string>
     <string name="playlist_import_failed">Import failed: %1$s</string>
@@ -1219,4 +1211,84 @@
 
 
     <string name="chinese_simplified">Chinese (Simplified)</string>
+    <string name="sleep_timer_custom">Свой</string>
+    <string name="sleep_timer_start">Запустить таймер</string>
+    <string name="song_action_info">Сведения</string>
+    <string name="tag_field_title">Название</string>
+    <string name="tag_field_artist">Исполнитель</string>
+    <string name="tag_field_album">Альбом</string>
+    <string name="tag_field_album_artist">Исполнитель альбома</string>
+    <string name="tag_field_composer">Композитор</string>
+    <string name="tag_field_genre">Жанр</string>
+    <string name="tag_field_year">Год</string>
+    <string name="tag_field_track">Номер трека</string>
+    <string name="tag_field_disc">Номер диска</string>
+    <string name="tag_field_comment">Комментарий</string>
+    <string name="tag_field_lyrics">Текст песни</string>
+    <string name="tag_artwork">Обложка</string>
+    <string name="tag_artwork_change">Изменить</string>
+    <string name="tag_edit_unsupported">Теги в файлах .%1$s нельзя изменить</string>
+    <string name="tags_updated">Теги обновлены</string>
+    <string name="tags_update_failed">Не удалось обновить теги</string>
+    <string name="file_change_denied">BeatChord не получил разрешения изменить этот файл</string>
+    <string name="delete_music_title">Удалить трек</string>
+    <string name="delete_music_message">Удалить «%1$s» с устройства навсегда?</string>
+    <string name="music_deleted">«%1$s» удалён</string>
+    <string name="music_delete_failed">Не удалось удалить «%1$s»</string>
+    <string name="move_music_title">Переместить в папку</string>
+    <string name="move_music_message">Выберите папку для «%1$s»:</string>
+    <string name="music_moved">Перемещено в %1$s</string>
+    <string name="music_move_failed">Не удалось переместить файл</string>
+    <string name="info_file_name">Имя файла</string>
+    <string name="info_location">Расположение</string>
+    <string name="info_size">Размер</string>
+    <string name="info_format">Формат</string>
+    <string name="info_duration">Длительность</string>
+    <string name="info_bitrate">Битрейт</string>
+    <string name="info_sample_rate">Частота дискретизации</string>
+    <string name="info_bit_depth">Разрядность</string>
+    <string name="info_channels">Каналы</string>
+    <string name="info_lossless">Без потерь</string>
+    <string name="info_embedded_artwork">Встроенная обложка</string>
+    <string name="info_date_added">Дата добавления</string>
+    <string name="info_date_modified">Дата изменения</string>
+    <string name="info_play_count">Прослушивания</string>
+    <string name="info_uri">URI контента</string>
+    <string name="yes">Да</string>
+    <string name="no">Нет</string>
+    <string name="move_here">Переместить сюда</string>
+    <string name="new_folder">Новая папка</string>
+    <string name="folder_name">Имя папки</string>
+    <string name="shelf_genres">Жанры</string>
+    <string name="shelf_favorites">Избранное</string>
+    <string name="export_playlist">Экспорт плейлиста</string>
+    <string name="export_format_m3u8">VLC, Poweramp, Musicolet, foobar2000, Windows и большинство других плееров</string>
+    <string name="export_format_pls">Winamp, AIMP и Clementine</string>
+    <string name="export_format_xspf">VLC, Clementine, Strawberry и Audacious</string>
+    <string name="export_format_csv">Spotify, Apple Music, YouTube Music, Tidal, Deezer — через TuneMyMusic, Soundiiz или Exportify</string>
+    <string name="export_format_txt">Простой список: по одному «Исполнитель - Название» в строке</string>
+    <string name="export_format_mpl">Musicolet</string>
+    <string name="playlist_exported">Плейлист экспортирован</string>
+    <string name="playlist_export_failed">Не удалось экспортировать плейлист</string>
+    <plurals name="genre_count">
+        <item quantity="one">%1$d жанр</item>
+        <item quantity="few">%1$d жанра</item>
+        <item quantity="many">%1$d жанров</item>
+        <item quantity="other">%1$d жанра</item>
+    </plurals>
+    <string name="offline_lyrics">Офлайн-режим</string>
+    <string name="offline_lyrics_subtitle">Только тексты, которые уже есть на устройстве: в файле, в .lrc рядом или сохранённые раньше. Ничего не загружается.</string>
+    <string name="blocklist_short_audio">Скрывать короткие записи</string>
+    <string name="blocklist_shorter_than">Короче %1$d с</string>
+    <string name="blocklist_off">Выкл.</string>
+    <string name="blocklist_hidden_folders">Скрытые папки</string>
+    <string name="blocklist_none">Нет</string>
+    <string name="blocklist_hide_folder">Нажмите на папку, чтобы скрыть её</string>
+    <string name="blocklist_show_again">Показать снова</string>
+    <plurals name="blocklist_hidden_count">
+        <item quantity="one">%1$d папка скрыта</item>
+        <item quantity="few">%1$d папки скрыты</item>
+        <item quantity="many">%1$d папок скрыто</item>
+        <item quantity="other">%1$d папки скрыто</item>
+    </plurals>
 </resources>

@@ -2,7 +2,9 @@ package com.music.beatchord.data
 
 import android.content.ContentUris
 import android.content.ContentValues
+import android.app.RecoverableSecurityException
 import android.content.Context
+import android.content.IntentSender
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -10,195 +12,212 @@ import android.os.Environment
 import android.provider.MediaStore
 import com.music.beatchord.data.DebugLog as Log
 import com.music.beatchord.data.model.Song
-import com.music.beatchord.download.FileTagEditor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
+
+/**
+ * Asks the user to let this app change audio files it did not create — the
+ * system "Allow BeatChord to modify this file?" dialog. True when allowed.
+ * Supplied by the activity, which is the only thing that can show it.
+ */
+typealias FileConsent = suspend (IntentSender) -> Boolean
 
 object LocalFileManager {
 
     private const val TAG = "BeatChord"
 
-    suspend fun deleteSong(context: Context, song: Song): Boolean = withContext(Dispatchers.IO) {
-        var deleted = false
+    /**
+     * Runs [block]; if Android refuses because the file belongs to another app
+     * (every file the user copied onto the phone), asks via [consent] and runs
+     * it once more. From Android 10 on that dialog is the only way in; below it
+     * the plain storage permission covers everything.
+     */
+    private suspend fun <T> withWriteAccess(
+        context: Context,
+        uri: Uri,
+        consent: FileConsent,
+        block: () -> T,
+    ): T {
+        try {
+            return block()
+        } catch (e: SecurityException) {
+            val sender = when {
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
+                    MediaStore.createWriteRequest(context.contentResolver, listOf(uri)).intentSender
+                Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && e is RecoverableSecurityException ->
+                    e.userAction.actionIntent.intentSender
+                else -> throw e
+            }
+            if (!consent(sender)) throw SecurityException("not allowed to modify $uri")
+            return block()
+        }
+    }
 
-        // 1. Delete by file path if available
-        song.localPath?.let { path ->
-            runCatching {
-                val file = File(path)
-                if (file.exists() && file.delete()) {
-                    deleted = true
+    private fun Song.contentUri(): Uri? =
+        localUri?.takeIf { it.startsWith("content://") }?.let(Uri::parse)
+            ?: videoId.takeIf { it.startsWith("content://") }?.let(Uri::parse)
+
+    suspend fun deleteSong(context: Context, song: Song, consent: FileConsent): Boolean = withContext(Dispatchers.IO) {
+        val uri = song.contentUri()
+        val deleted = runCatching {
+            when {
+                uri == null -> song.localPath?.let { File(it).delete() } == true
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> try {
+                    context.contentResolver.delete(uri, null, null) > 0
+                } catch (_: SecurityException) {
+                    // The system deletes the file itself once the user agrees.
+                    consent(MediaStore.createDeleteRequest(context.contentResolver, listOf(uri)).intentSender)
+                }
+                else -> withWriteAccess(context, uri, consent) {
+                    val rows = context.contentResolver.delete(uri, null, null)
+                    rows > 0 || song.localPath?.let { File(it).delete() } == true
                 }
             }
-        }
-
-        // 2. Delete by content Uri in MediaStore
-        song.localUri?.let { uriStr ->
-            if (uriStr.startsWith("content://")) {
-                runCatching {
-                    val uri = Uri.parse(uriStr)
-                    val count = context.contentResolver.delete(uri, null, null)
-                    if (count > 0) deleted = true
-                }
-            } else if (uriStr.startsWith("file://")) {
-                runCatching {
-                    val file = File(Uri.parse(uriStr).path ?: "")
-                    if (file.exists() && file.delete()) deleted = true
-                }
-            }
-        }
-
-        // 3. Rescan if file path was known
-        song.localPath?.let { path ->
-            MediaScannerConnection.scanFile(context, arrayOf(path), null, null)
-        }
-
+        }.onFailure { Log.w(TAG, "delete failed for ${song.localUri}: ${it.message}") }.getOrDefault(false)
+        song.localPath?.let { MediaScannerConnection.scanFile(context, arrayOf(it), null, null) }
         deleted
     }
 
-    suspend fun moveSong(context: Context, song: Song, targetDirectory: File): Boolean = withContext(Dispatchers.IO) {
-        if (!targetDirectory.exists()) {
-            targetDirectory.mkdirs()
+    /**
+     * Moves the file into [targetDirectory]. From Android 10 that is a change to
+     * the MediaStore row's RELATIVE_PATH, which moves the file on disk and keeps
+     * its id — so playlists and play counts still point at it.
+     */
+    suspend fun moveSong(context: Context, song: Song, targetDirectory: File, consent: FileConsent): Boolean = withContext(Dispatchers.IO) {
+        val uri = song.contentUri()
+        if (uri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val root = Environment.getExternalStorageDirectory().absolutePath
+            val relative = targetDirectory.absolutePath.removePrefix(root).trim('/') + "/"
+            val values = ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, relative) }
+            return@withContext runCatching {
+                withWriteAccess(context, uri, consent) { context.contentResolver.update(uri, values, null, null) > 0 }
+            }.onFailure { Log.w(TAG, "move failed for $uri: ${it.message}") }.getOrDefault(false)
         }
-        val sourceFile = song.localPath?.let { File(it) }?.takeIf { it.exists() }
-        val fileName = sourceFile?.name ?: "${song.title}.mp3"
-        val destinationFile = File(targetDirectory, fileName)
-
-        var moved = false
-        if (sourceFile != null) {
-            moved = sourceFile.renameTo(destinationFile)
-            if (!moved) {
-                // Fallback copy then delete
-                runCatching {
-                    FileInputStream(sourceFile).use { input ->
-                        FileOutputStream(destinationFile).use { output ->
-                            input.copyTo(output)
-                        }
-                    }
-                    if (destinationFile.exists() && destinationFile.length() > 0) {
-                        sourceFile.delete()
-                        moved = true
-                    }
-                }
-            }
-            if (moved) {
-                MediaScannerConnection.scanFile(
-                    context,
-                    arrayOf(sourceFile.absolutePath, destinationFile.absolutePath),
-                    null,
-                    null,
-                )
-            }
-        } else {
-            val uriStr = song.localUri
-            if (uriStr != null && uriStr.startsWith("content://")) {
-                runCatching {
-                    val srcUri = Uri.parse(uriStr)
-                context.contentResolver.openInputStream(srcUri)?.use { input ->
-                    FileOutputStream(destinationFile).use { output ->
-                        input.copyTo(output)
-                    }
-                }
-                if (destinationFile.exists() && destinationFile.length() > 0) {
-                    context.contentResolver.delete(srcUri, null, null)
-                    moved = true
-                }
-            }
-            if (moved) {
-                MediaScannerConnection.scanFile(
-                    context,
-                    arrayOf(destinationFile.absolutePath),
-                    null,
-                    null,
-                )
-            }
+        val sourceFile = song.localPath?.let { File(it) }?.takeIf { it.exists() } ?: return@withContext false
+        targetDirectory.mkdirs()
+        val destinationFile = File(targetDirectory, sourceFile.name)
+        var moved = sourceFile.renameTo(destinationFile)
+        if (!moved) {
+            moved = runCatching {
+                sourceFile.inputStream().use { input -> destinationFile.outputStream().use { input.copyTo(it) } }
+                destinationFile.length() == sourceFile.length() && sourceFile.delete()
+            }.getOrDefault(false)
         }
+        if (moved) {
+            MediaScannerConnection.scanFile(context, arrayOf(sourceFile.absolutePath, destinationFile.absolutePath), null, null)
+        }
+        moved
     }
 
-    moved
-    }
-
-    suspend fun editSongTags(
-        context: Context,
-        song: Song,
-        newTitle: String,
-        newArtist: String,
-        newAlbum: String,
-    ): Boolean = withContext(Dispatchers.IO) {
-        var updated = false
-
-        // 1. The audio file's own tags first. A MediaStore row is a cache that
-        //    any provider rebuild discards and no other player ever reads, so an
-        //    edit that stops there is lost the next time the library is rescanned
-        //    — and never visible outside this app. Best effort: a file this app
-        //    cannot write, a container with no safe rewrite, or a device whose
-        //    storage provider refuses the write all leave the row below as the
-        //    only record, which is what this did before.
-        if (runCatching { rewriteFileTags(context, song, newTitle, newArtist, newAlbum) }
-                .onFailure { Log.w(TAG, "could not rewrite tags for ${song.localUri}: ${it.message}") }
-                .getOrDefault(false)
-        ) {
-            updated = true
-        }
-
-        // 2. Update MediaStore content resolver
-        song.localUri?.let { uriStr ->
-            if (uriStr.startsWith("content://")) {
-                runCatching {
-                    val uri = Uri.parse(uriStr)
-                    val values = ContentValues().apply {
-                        put(MediaStore.Audio.Media.TITLE, newTitle)
-                        put(MediaStore.Audio.Media.ARTIST, newArtist)
-                        put(MediaStore.Audio.Media.ALBUM, newAlbum)
-                    }
-                    val rows = context.contentResolver.update(uri, values, null, null)
-                    if (rows > 0) updated = true
-                }
-            }
-        }
-
-        // 3. Rescan path
-        song.localPath?.let { path ->
-            MediaScannerConnection.scanFile(context, arrayOf(path), null, null)
-            updated = true
-        }
-
-        updated
+    /** The file's extension, from its path or the provider's display name. */
+    fun extensionOf(context: Context, song: Song): String? {
+        val uri = song.contentUri() ?: song.localPath?.let { Uri.fromFile(File(it)) } ?: return null
+        return fileExtension(context, song, uri)
     }
 
     /**
-     * Rewrites the tags inside the song's own audio file, reading and writing
-     * through the uri the row came from.
-     *
-     * False means "nothing was written", for any reason at all: a remote or
-     * missing uri, an extension the tag editor does not handle, a read or a
-     * write the provider refused, or a container the tagger did not recognise.
-     * The caller falls back to the MediaStore row in every one of those cases,
-     * so nothing here throws and nothing here is fatal.
-     *
-     * The artwork is *not* pulled out and passed back in. The taggers keep the
-     * cover blocks they find when no new one is supplied, which preserves every
-     * picture in the file — including the ones a single extracted cover would
-     * lose — and keeps this path free of any image decoding or fetching.
+     * Copies the song's file into the cache so a tag library can open it as a
+     * [File]; null when it cannot be read. The caller deletes it.
      */
-    private fun rewriteFileTags(
+    suspend fun cacheCopy(context: Context, song: Song, name: String = "tag_read"): File? = withContext(Dispatchers.IO) {
+        val ext = extensionOf(context, song) ?: return@withContext null
+        val out = File(context.cacheDir, "$name.$ext")
+        runCatching {
+            val direct = song.localPath?.let(::File)?.takeIf { it.canRead() }
+            if (direct != null) {
+                direct.inputStream().use { input -> out.outputStream().use { input.copyTo(it) } }
+            } else {
+                val uri = song.contentUri() ?: return@withContext null
+                context.contentResolver.openInputStream(uri)?.use { input -> out.outputStream().use { input.copyTo(it) } }
+                    ?: return@withContext null
+            }
+            out
+        }.getOrNull()
+    }
+
+    /**
+     * Runs [read] on the song's file: straight from its path when that works,
+     * else on a cache copy — some readers refuse a file they could not also
+     * write, which every other app's file is from Android 11 on.
+     */
+    suspend fun <T> readFile(context: Context, song: Song, read: (File) -> T?): T? = withContext(Dispatchers.IO) {
+        val direct = song.localPath?.let(::File)?.takeIf { it.canRead() && it.extension.isNotEmpty() }
+        if (direct != null) runCatching { read(direct) }.getOrNull()?.let { return@withContext it }
+        val copy = cacheCopy(context, song) ?: return@withContext null
+        try { runCatching { read(copy) }.getOrNull() } finally { copy.delete() }
+    }
+
+    /** Why a tag edit did not happen, for the message the user sees. */
+    enum class TagEditResult { OK, UNSUPPORTED, DENIED, FAILED }
+
+    /**
+     * Writes [fields] (and optionally new or removed artwork) into the song's
+     * own file, then updates its MediaStore row and rescans it.
+     *
+     * The file is edited as a copy in the cache and only then written back. If
+     * writing back fails half-way, the untouched backup is written in its
+     * place, so a failed edit never leaves a damaged file.
+     */
+    suspend fun editSongTags(
         context: Context,
         song: Song,
-        newTitle: String,
-        newArtist: String,
-        newAlbum: String,
-    ): Boolean {
-        val uri = song.localUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
-            ?: song.localPath?.let { Uri.fromFile(File(it)) }
-            ?: return false
-        val extension = fileExtension(context, song, uri) ?: return false
-        if (!FileTagEditor.handles(extension)) return false
+        fields: TagEditor.Fields,
+        consent: FileConsent,
+        artwork: ByteArray? = null,
+        artworkMime: String? = null,
+        removeArtwork: Boolean = false,
+    ): TagEditResult = withContext(Dispatchers.IO) {
+        val extension = extensionOf(context, song)
+        if (!TagEditor.canWrite(extension)) return@withContext TagEditResult.UNSUPPORTED
+        val backup = cacheCopy(context, song, "tag_backup") ?: return@withContext TagEditResult.FAILED
+        val edited = File(context.cacheDir, "tag_edit.$extension")
+        try {
+            backup.copyTo(edited, overwrite = true)
+            runCatching { TagEditor.write(edited, fields, artwork, artworkMime, removeArtwork) }
+                .onFailure {
+                    Log.w(TAG, "tag write failed for ${song.localUri}: ${it.message}")
+                    return@withContext TagEditResult.FAILED
+                }
 
-        val bytes = readBytes(context, uri) ?: return false
-        val tagged = FileTagEditor.retag(bytes, extension, newTitle, newArtist, newAlbum) ?: return false
-        return writeBytes(context, uri, tagged)
+            val uri = song.contentUri()
+            val directFile = song.localPath?.let(::File)?.takeIf { uri == null || Build.VERSION.SDK_INT <= Build.VERSION_CODES.P }
+            val writeBack: (File) -> Unit = { source ->
+                if (directFile != null) {
+                    source.copyTo(directFile, overwrite = true)
+                } else {
+                    val out = context.contentResolver.openOutputStream(uri!!, "wt") ?: error("could not open $uri")
+                    out.use { stream -> source.inputStream().use { it.copyTo(stream) } }
+                }
+            }
+            try {
+                if (uri != null) withWriteAccess(context, uri, consent) { writeBack(edited) } else writeBack(edited)
+            } catch (e: SecurityException) {
+                Log.w(TAG, "tag edit not allowed for $uri: ${e.message}")
+                return@withContext TagEditResult.DENIED
+            } catch (e: Exception) {
+                Log.w(TAG, "tag write-back failed for $uri, restoring: ${e.message}")
+                runCatching { writeBack(backup) }
+                return@withContext TagEditResult.FAILED
+            }
+
+            // The row is what the library reads until the scanner catches up.
+            if (uri != null) {
+                runCatching {
+                    val values = ContentValues().apply {
+                        put(MediaStore.Audio.Media.TITLE, fields.title.trim())
+                        put(MediaStore.Audio.Media.ARTIST, fields.artist.trim())
+                        put(MediaStore.Audio.Media.ALBUM, fields.album.trim())
+                    }
+                    context.contentResolver.update(uri, values, null, null)
+                }
+            }
+            song.localPath?.let { MediaScannerConnection.scanFile(context, arrayOf(it), null, null) }
+            TagEditResult.OK
+        } finally {
+            backup.delete()
+            edited.delete()
+        }
     }
 
     /** The container extension of the file behind [uri], from whichever source still names it. */
@@ -232,52 +251,17 @@ object LocalFileManager {
     }.getOrNull()
 
     /**
-     * The file [uri] names when it names one directly, rather than through a
-     * storage provider. A bare path is in here too: rows restored from the
-     * listening log carry one, and it is still the same audio file.
+     * Where Move starts browsing: the top-level folders Android lets an audio
+     * file live in (from Android 10 a file outside them cannot be moved by path).
      */
-    private fun Uri.directFile(): File? = when (scheme) {
-        "file", null -> path?.takeIf { it.isNotBlank() }?.let(::File)
-        else -> null
-    }
+    fun moveRoots(): List<File> = buildList {
+        add(Environment.DIRECTORY_MUSIC)
+        add(Environment.DIRECTORY_PODCASTS)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) add(Environment.DIRECTORY_AUDIOBOOKS)
+        add(Environment.DIRECTORY_DOWNLOADS)
+    }.map { Environment.getExternalStoragePublicDirectory(it) }
 
-    private fun readBytes(context: Context, uri: Uri): ByteArray? = runCatching {
-        val file = uri.directFile()
-        if (file != null) {
-            file.takeIf { it.isFile }?.readBytes()
-        } else {
-            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-        }
-    }.onFailure { Log.w(TAG, "could not read $uri for a tag edit: ${it.message}") }.getOrNull()
-
-    private fun writeBytes(context: Context, uri: Uri, bytes: ByteArray): Boolean = runCatching {
-        val file = uri.directFile()
-        if (file != null) {
-            file.outputStream().use { it.write(bytes) }
-        } else {
-            context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
-                ?: error("could not open $uri for writing")
-        }
-        true
-    }.onFailure { Log.w(TAG, "could not write tags to $uri: ${it.message}") }.getOrDefault(false)
-
-    fun getCommonMusicFolders(context: Context): List<File> {
-        val list = mutableListOf<File>()
-        val musicDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
-        if (musicDir != null && musicDir.exists()) {
-            list.add(musicDir)
-            musicDir.listFiles()?.filter { it.isDirectory && !it.name.startsWith(".") }?.take(6)?.let {
-                list.addAll(it)
-            }
-        }
-        val beatChordDir = File(musicDir, "BeatChord")
-        if (!list.contains(beatChordDir)) {
-            list.add(1.coerceAtMost(list.size), beatChordDir)
-        }
-        val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        if (downloadsDir != null && downloadsDir.exists() && !list.contains(downloadsDir)) {
-            list.add(downloadsDir)
-        }
-        return list.distinctBy { it.absolutePath }
-    }
+    /** Visible subfolders of [dir], by name. */
+    fun subfolders(dir: File): List<File> =
+        dir.listFiles()?.filter { it.isDirectory && !it.name.startsWith(".") }?.sortedBy { it.name.lowercase() }.orEmpty()
 }

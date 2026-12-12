@@ -1003,15 +1003,6 @@
 
 
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="cast_dialog_title">Cast</string>
-    <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
-    <string name="cast_searching">Looking for devices…</string>
-    <string name="cast_searching_hint">Your phone and the receiver need to be on the same Wi-Fi network.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
-    <string name="cast_stop">Stop casting</string>
-    <string name="cast_track_unsupported">This track can\'t be cast</string>
-    <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
     <string name="audio_pipeline_subtitle">डीकोडर से आउटपुट तक लाइव सिग्नल पाथ</string>
 
     <string name="pipeline_track_info">Track Info</string>
@@ -1153,6 +1144,7 @@
     <string name="time_listened">Time Listened</string>
     <string name="no_songs_for_selection">No songs found for this selection</string>
     <string name="playlist_import">Import</string>
+    <string name="playlist_export">Export</string>
     <string name="playlist_imported">Imported %1$s</string>
     <string name="playlist_import_empty">No songs from that playlist are on this device</string>
     <string name="playlist_import_failed">Import failed: %1$s</string>
@@ -1189,4 +1181,80 @@
 
 
     <string name="chinese_simplified">Chinese (Simplified)</string>
+    <string name="sleep_timer_custom">कस्टम</string>
+    <string name="sleep_timer_start">टाइमर शुरू करें</string>
+    <string name="song_action_info">जानकारी</string>
+    <string name="tag_field_title">शीर्षक</string>
+    <string name="tag_field_artist">कलाकार</string>
+    <string name="tag_field_album">एल्बम</string>
+    <string name="tag_field_album_artist">एल्बम कलाकार</string>
+    <string name="tag_field_composer">संगीतकार</string>
+    <string name="tag_field_genre">शैली</string>
+    <string name="tag_field_year">वर्ष</string>
+    <string name="tag_field_track">ट्रैक नंबर</string>
+    <string name="tag_field_disc">डिस्क नंबर</string>
+    <string name="tag_field_comment">टिप्पणी</string>
+    <string name="tag_field_lyrics">बोल</string>
+    <string name="tag_artwork">आर्टवर्क</string>
+    <string name="tag_artwork_change">बदलें</string>
+    <string name="tag_edit_unsupported">.%1$s फ़ाइलों के टैग संपादित नहीं किए जा सकते</string>
+    <string name="tags_updated">टैग अपडेट हो गए</string>
+    <string name="tags_update_failed">टैग अपडेट नहीं हो सके</string>
+    <string name="file_change_denied">BeatChord को इस फ़ाइल को बदलने की अनुमति नहीं मिली</string>
+    <string name="delete_music_title">संगीत हटाएं</string>
+    <string name="delete_music_message">“%1$s” को अपने डिवाइस से हमेशा के लिए हटाएं?</string>
+    <string name="music_deleted">“%1$s” हटा दिया गया</string>
+    <string name="music_delete_failed">“%1$s” हटाया नहीं जा सका</string>
+    <string name="move_music_title">संगीत को फ़ोल्डर में ले जाएं</string>
+    <string name="move_music_message">“%1$s” के लिए फ़ोल्डर चुनें:</string>
+    <string name="music_moved">%1$s में ले जाया गया</string>
+    <string name="music_move_failed">फ़ाइल ले जाई नहीं जा सकी</string>
+    <string name="info_file_name">फ़ाइल का नाम</string>
+    <string name="info_location">स्थान</string>
+    <string name="info_size">आकार</string>
+    <string name="info_format">फ़ॉर्मैट</string>
+    <string name="info_duration">अवधि</string>
+    <string name="info_bitrate">बिटरेट</string>
+    <string name="info_sample_rate">सैंपल रेट</string>
+    <string name="info_bit_depth">बिट डेप्थ</string>
+    <string name="info_channels">चैनल</string>
+    <string name="info_lossless">लॉसलेस</string>
+    <string name="info_embedded_artwork">एम्बेड किया गया आर्टवर्क</string>
+    <string name="info_date_added">जोड़ने की तारीख</string>
+    <string name="info_date_modified">बदलाव की तारीख</string>
+    <string name="info_play_count">प्ले</string>
+    <string name="info_uri">कंटेंट URI</string>
+    <string name="yes">हाँ</string>
+    <string name="no">नहीं</string>
+    <string name="move_here">यहाँ ले जाएं</string>
+    <string name="new_folder">नया फ़ोल्डर</string>
+    <string name="folder_name">फ़ोल्डर का नाम</string>
+    <string name="shelf_genres">शैलियाँ</string>
+    <string name="shelf_favorites">पसंदीदा</string>
+    <string name="export_playlist">प्लेलिस्ट एक्सपोर्ट करें</string>
+    <string name="export_format_m3u8">VLC, Poweramp, Musicolet, foobar2000, Windows और ज़्यादातर अन्य प्लेयर</string>
+    <string name="export_format_pls">Winamp, AIMP और Clementine</string>
+    <string name="export_format_xspf">VLC, Clementine, Strawberry और Audacious</string>
+    <string name="export_format_csv">Spotify, Apple Music, YouTube Music, Tidal, Deezer — TuneMyMusic, Soundiiz या Exportify के ज़रिए</string>
+    <string name="export_format_txt">एक सादी सूची, हर पंक्ति में एक “कलाकार - शीर्षक”</string>
+    <string name="export_format_mpl">Musicolet</string>
+    <string name="playlist_exported">प्लेलिस्ट एक्सपोर्ट हो गई</string>
+    <string name="playlist_export_failed">प्लेलिस्ट एक्सपोर्ट नहीं हो सकी</string>
+    <plurals name="genre_count">
+        <item quantity="one">%1$d शैली</item>
+        <item quantity="other">%1$d शैलियाँ</item>
+    </plurals>
+    <string name="offline_lyrics">ऑफ़लाइन मोड</string>
+    <string name="offline_lyrics_subtitle">सिर्फ़ वे बोल जो पहले से डिवाइस पर हैं: फ़ाइल में, उसके पास .lrc में या पहले सहेजे गए। कुछ भी डाउनलोड नहीं होता।</string>
+    <string name="blocklist_short_audio">छोटे ऑडियो छिपाएं</string>
+    <string name="blocklist_shorter_than">%1$d सेकंड से छोटे</string>
+    <string name="blocklist_off">बंद</string>
+    <string name="blocklist_hidden_folders">छिपे फ़ोल्डर</string>
+    <string name="blocklist_none">कोई नहीं</string>
+    <string name="blocklist_hide_folder">छिपाने के लिए फ़ोल्डर पर टैप करें</string>
+    <string name="blocklist_show_again">फिर से दिखाएं</string>
+    <plurals name="blocklist_hidden_count">
+        <item quantity="one">%1$d फ़ोल्डर छिपा</item>
+        <item quantity="other">%1$d फ़ोल्डर छिपे</item>
+    </plurals>
 </resources>

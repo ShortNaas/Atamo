@@ -16,7 +16,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
 
-/** Public Apple lyrics plus optional authenticated Spotify and Musixmatch routes. */
+/** Public Apple lyrics plus an optional authenticated Spotify route. */
 object PaxSenix {
     private const val API = "https://api.paxsenix.org"
     private const val PUBLIC_PROXY = "https://lyrics.paxsenix.org"
@@ -60,21 +60,6 @@ object PaxSenix {
             apiBody(apiUrl("lyrics/spotify").addQueryParameter("id", it).build())
                 ?.let(::parseResponse)
         } ?: genericAuthenticatedLyrics(title, artist, durationMs)
-    }
-
-    suspend fun musixmatchLyrics(
-        title: String,
-        artist: String,
-        durationMs: Long,
-    ): List<LyricLine>? = withContext(Dispatchers.IO) {
-        val query: HttpUrl.Builder.() -> Unit = {
-            addQueryParameter("t", title)
-            addQueryParameter("a", artist)
-            addQueryParameter("d", (durationMs / 1000).toString())
-        }
-        apiBody(apiUrl("lyrics/musixmatch").apply(query).build())
-            ?.let(::parseResponse)
-            ?: genericAuthenticatedLyrics(title, artist, durationMs)
     }
 
     private suspend fun searchPublicAppleTrackId(

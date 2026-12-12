@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +58,7 @@ fun PlaylistsTabScreen(
     onPlaylistLongPress: (LocalPlaylist) -> Unit,
     onNewPlaylist: () -> Unit,
     onImportPlaylist: () -> Unit,
+    onExportPlaylist: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -80,26 +82,26 @@ fun PlaylistsTabScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
+                Button(
+                    onClick = onNewPlaylist,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.new_playlist),
+                        maxLines = 1,
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Button(
-                        onClick = onNewPlaylist,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.new_playlist),
-                            maxLines = 1,
-                        )
-                    }
                     OutlinedButton(
                         onClick = onImportPlaylist,
                         modifier = Modifier.weight(1f),
@@ -113,6 +115,23 @@ fun PlaylistsTabScreen(
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.playlist_import),
+                            maxLines = 1,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onExportPlaylist,
+                        enabled = playlists.isNotEmpty(),
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.IosShare,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.playlist_export),
                             maxLines = 1,
                         )
                     }

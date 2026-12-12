@@ -25,6 +25,13 @@
 # its BouncyCastle providers and event bus handlers reflectively.
 # ONNX Runtime is no longer on Android's classpath; shared's BeatTracker/VocalTracker still name it.
 -dontwarn ai.onnxruntime.**
+
+# jaudiotagger: desktop-only image/UI code paths it never takes on Android
+# (TagOptionSingleton.isAndroid), and format handlers it picks by reflection.
+-keep class org.jaudiotagger.** { *; }
+-dontwarn java.awt.**
+-dontwarn javax.imageio.**
+-dontwarn javax.swing.**
 -keep class com.hierynomus.** { *; }
 -keep class net.engio.mbassy.** { *; }
 -keep class org.bouncycastle.** { *; }

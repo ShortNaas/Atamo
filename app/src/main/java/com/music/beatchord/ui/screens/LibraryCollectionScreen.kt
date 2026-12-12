@@ -1,5 +1,7 @@
 package com.music.beatchord.ui.screens
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -37,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,6 +104,7 @@ fun LibraryCollectionScreen(
     val isRecentlyAdded = shelf.key == "recently_added"
     val isNeverPlayed = shelf.key == "never_played"
     val isQuickPicks = shelf.key == "quick_picks"
+    val favorites by com.music.beatchord.data.spotify.LocalPlaylistStore.favorites.collectAsState()
 
     // State for Most Played
     var replayPeriod by remember { mutableStateOf(ReplayPeriod.ALL_TIME) }
@@ -135,8 +140,10 @@ fun LibraryCollectionScreen(
         songSort,
         playsMap,
         recentPairs,
+        favorites,
     ) {
         when {
+            shelf.key == "favorites" -> favorites.songs
             isAllSongs -> {
                 when (songSort) {
                     SongSort.TITLE -> localSongs.sortedBy { it.title.lowercase() }
@@ -198,6 +205,11 @@ fun LibraryCollectionScreen(
                 localSongs.filter { it.videoId in videoIds }
             }
         }
+    }
+
+    // Plays per song in the chosen period, shown beside each row as Musicolet does.
+    val mostPlayedCounts = remember(replaySummary, playsMap) {
+        replaySummary?.songs?.associate { it.song.videoId to it.plays } ?: playsMap
     }
 
     LazyColumn(
@@ -401,6 +413,7 @@ fun LibraryCollectionScreen(
                     song = song,
                     onClick = { onPlaySong(displaySongs, index) },
                     onLongClick = { onSongLongPress(song) },
+                    plays = if (isMostPlayed) mostPlayedCounts[song.videoId] else null,
                 )
             }
         }
@@ -415,6 +428,7 @@ private fun SongCollectionRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    plays: Int? = null,
 ) {
     Row(
         modifier = modifier
@@ -465,6 +479,19 @@ private fun SongCollectionRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (plays != null) {
+            Spacer(Modifier.width(8.dp))
+            // Number only, right-aligned in a fixed column so counts line up.
+            Text(
+                text = "$plays",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = Modifier.widthIn(min = 32.dp),
             )
         }
     }

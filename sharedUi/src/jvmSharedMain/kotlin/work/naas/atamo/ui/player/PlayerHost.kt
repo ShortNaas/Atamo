@@ -1,0 +1,158 @@
+package work.naas.atamo.ui.player
+
+import androidx.compose.runtime.Composable
+import work.naas.atamo.data.lyrics.LyricLine
+import work.naas.atamo.data.lyrics.LyricsSource
+import work.naas.atamo.data.model.Song
+import work.naas.atamo.data.settings.AudioQuality
+import work.naas.atamo.data.settings.LastPlayerScreen
+import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * Everything the player takes from the application it is drawn in.
+ *
+ * The player itself — its layout, its gestures, its animations, the lyric sheet
+ * and the queue — is one piece of code for the phone and the desktop alike.
+ * What differs is underneath it: where settings are kept, what an audio output
+ * is. Each application answers those once, here, and installs its answer with
+ * [PlayerPlatform.install] before the player is first drawn.
+ */
+interface PlayerHost {
+    val settings: PlayerSettingsSource
+
+    /** Artwork for [song] — its own [Song.thumbnailUrl]. */
+    @Composable
+    fun rememberRemoteArtworkUrl(song: Song?): String?
+
+    /** The system output level the player's volume bar drives, if it drives one. */
+    val volume: SystemVolume
+
+    /** The outputs the output drawer lists, the active one marked. */
+    @Composable
+    fun rememberAudioOutputs(): List<AudioOutputDevice>
+
+    /**
+     * Wraps opening the output drawer in whatever it needs first — on Android,
+     * the Bluetooth permission that lets it name headphones.
+     */
+    @Composable
+    fun rememberOutputPicker(onOpen: () -> Unit): () -> Unit
+
+    fun selectAudioOutput(id: Int?)
+
+    /** The negotiated output format, as the pipeline row and the hi-res shine read it. */
+    val outputFormat: StateFlow<OutputFormatUi>
+
+    /** A short, non-blocking notice — a Toast on the phone. */
+    fun showMessage(message: String)
+
+    /** The full signal-chain readout, opened from the output drawer. */
+    @Composable
+    fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDismiss: () -> Unit)
+
+    /**
+     * Whether lines can be put on a share card here. False hides the pick mode
+     * altogether rather than offering a mode with nowhere to put its result.
+     */
+    val lyricsShareAvailable: Boolean get() = false
+
+    /**
+     * The picked lines, drawn as a picture this platform can write out and send.
+     * Absent, and so never called, where [lyricsShareAvailable] is false.
+     */
+    @Composable
+    fun LyricsShareSheet(hazeState: HazeState, request: LyricsShareRequest, onDismiss: () -> Unit) = Unit
+}
+
+/** Where the installed [PlayerHost] lives. */
+object PlayerPlatform {
+    @Volatile
+    private var installed: PlayerHost? = null
+
+    val host: PlayerHost
+        get() = installed ?: error("PlayerPlatform.install() was never called")
+
+    fun install(host: PlayerHost) {
+        installed = host
+    }
+}
+
+/** The settings the player reads, named and typed as the phone's AppSettings has them. */
+interface PlayerSettingsSource {
+    val fullBleedArtwork: StateFlow<Boolean>
+    val hideSongStatus: StateFlow<Boolean>
+    val hideVolumeBar: StateFlow<Boolean>
+    val lastPlayerScreen: StateFlow<LastPlayerScreen>
+    val lyricsBlur: StateFlow<Boolean>
+    val lyricsOffsetMs: StateFlow<Int>
+    val lyricsSourceOrder: StateFlow<List<LyricsSource>>
+    val reduceAnimation: StateFlow<Boolean>
+    val reduceDynamicBlur: StateFlow<Boolean>
+    val showNerdStats: StateFlow<Boolean>
+    val syncedLyrics: StateFlow<Boolean>
+
+    fun setLastPlayerScreen(value: LastPlayerScreen)
+    fun setLyricsOffsetMs(value: Int)
+}
+
+/** The player's name for the installed host's settings, read where AppSettings used to be. */
+internal val PlayerSettings: PlayerSettingsSource
+    get() = PlayerPlatform.host.settings
+
+/** The lyric offset sheet's range, in milliseconds either way. */
+const val MIN_LYRICS_OFFSET_MS = -5_000
+const val MAX_LYRICS_OFFSET_MS = 5_000
+
+/** A system output level, 0..1, and the means to set it. */
+interface SystemVolume {
+    /** The level as the system reports it, following hardware keys and other apps. */
+    val level: StateFlow<Float>
+    fun set(level: Float)
+
+    /**
+     * Reads the level again. Android keeps one media volume per output and
+     * swaps which is in force on a route change without announcing it.
+     */
+    fun refresh()
+}
+
+enum class AudioOutputKind { PHONE, WIRED, USB, BLUETOOTH, HDMI, OTHER }
+
+data class AudioOutputDevice(
+    val id: Int,
+    /** Blank for a device with no name of its own; the drawer supplies one. */
+    val name: String,
+    val kind: AudioOutputKind,
+    val isActive: Boolean = false,
+)
+
+data class OutputFormatUi(
+    /** "24-bit PCM · 48 kHz" — whichever parts are known. */
+    val summary: String = "",
+    /** Whether the negotiated output could carry more than 16-bit / 48 kHz. */
+    val carriesHiRes: Boolean = false,
+)
+
+/** Media3's repeat modes, by value, so the transport can speak them without Media3. */
+object RepeatModes {
+    const val OFF = 0
+    const val ONE = 1
+    const val ALL = 2
+}
+
+@Composable
+internal fun rememberAudioOutputs(): List<AudioOutputDevice> = PlayerPlatform.host.rememberAudioOutputs()
+
+@Composable
+internal fun rememberOutputPicker(onOpen: () -> Unit): () -> Unit =
+    PlayerPlatform.host.rememberOutputPicker(onOpen)
+
+@Composable
+internal fun rememberRemoteArtworkUrl(song: Song?): String? =
+    PlayerPlatform.host.rememberRemoteArtworkUrl(song)
+
+@Composable
+internal fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDismiss: () -> Unit) =
+    PlayerPlatform.host.AudioPipelineDialog(hazeState, isPlaying, onDismiss)

@@ -1,75 +1,40 @@
-# Contributing to BeatChord
+# Contributing to Atamo
 
-Thank you for contributing to BeatChord. Follow these guidelines to ensure an efficient development and review process.
+Thanks for helping. Bug reports, ideas and fixes are all welcome, and you don't
+need to be a developer to open an issue.
 
-## Proposing Contributions
-- Substantial features, refactors, or UI redesigns should normally be discussed before implementation. Open an issue on GitHub to outline your proposal.
-- Straightforward bug fixes, documentation improvements, or minor corrections can be submitted directly as a Pull Request.
+## Before you start
 
-## Branch and Pull Request Workflow
-Always check the repository for the current active version or development branch before starting work.
+- **Bugs and small fixes:** send a pull request directly.
+- **Bigger features or redesigns:** open an issue first so we can talk it through.
+- Atamo is offline by design. The only network traffic allowed is fetching
+  lyrics. Anything that adds accounts, streaming, telemetry, analytics or other
+  network calls won't be merged.
 
-New work should normally be based on the latest active version or development branch rather than `main`, unless maintainers explicitly instruct otherwise. For example, during the `v1.6.x` release cycle, contributions branch from `v1.6.1`. As new release cycles begin, the target branch will advance accordingly.
+## Pull requests
 
-When contributing:
-- Fork the repository and create a descriptive branch (e.g., `fix/streaming-buffer`, `docs/translation-guide`).
-- Keep pull requests focused on a single change or bug fix. Avoid mixing unrelated refactors, cosmetic tweaks, or mass reformatting with functional changes.
-- Keep your branch reasonably synchronized with the target base branch.
-- Provide a clear PR description explaining what was changed and why.
-- Include relevant testing and validation details with your PR.
-- Address review feedback promptly and keep discussions focused on technical merits.
+- Branch from `main` with a descriptive name (`fix/lyrics-offset`, `docs/readme`).
+- Keep each PR to one change; don't mix in unrelated refactors or reformatting.
+- Say what changed, why, and how you tested it.
+- New user-facing text goes in `app/src/main/res/values/strings.xml` so it can be translated.
 
-## Development Setup
-The project requires the following tools:
-- **JDK**: Java Development Kit 17 (Eclipse Temurin 17 recommended).
-- **Android SDK**: `compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`.
-- **C/C++ NDK & CMake**: CMake 3.22.1+ and Android NDK (for native audio DSP components configured under `app/src/main/cpp`).
-- **Listen Together Backend (Optional)**: Go 1.22+ if developing or testing the party server (`backend/`).
+## Setup
 
-## Build and Test Commands
-Run Gradle commands from the repository root.
+- JDK 21
+- Android SDK and NDK with CMake 3.22.1+ (for the native DSD decoder in `app/src/main/cpp`)
 
-Build:
+## Build and test
+
 ```bash
-./gradlew assembleDevDebug
+./gradlew :app:assembleDevDebug        # Android debug APK
+./gradlew :desktopApp:run              # Desktop app
+./gradlew test                         # All unit tests
 ```
 
-Windows:
-```powershell
-.\gradlew.bat assembleDevDebug
-```
+On Windows, use `gradlew.bat` instead of `./gradlew`.
 
-Tests:
-```bash
-./gradlew testDevDebugUnitTest
-```
+## Licensing
 
-Windows:
-```powershell
-.\gradlew.bat testDevDebugUnitTest
-```
-
-Run a specific test:
-```bash
-./gradlew testDevDebugUnitTest --tests "com.music.beatchord.playback.audio.DirectAudioStreamingRegressionTest"
-```
-
-## Code Quality
-- Follow idiomatic Kotlin and Jetpack Compose conventions.
-- Maintain the project's existing architecture and separation of concerns (UI, domain logic, playback services, and data repositories).
-- Write unit tests for new logic, fixes, and edge cases.
-- Contributors should run relevant tests, must not introduce new failures, and should document known pre-existing failures when applicable.
-- Keep diffs focused and minimal. Avoid unnecessary third-party dependencies.
-
-## Audio Changes and Telemetry
-For audio changes: application telemetry must not be presented as proof of physical hardware behavior unless that hardware behavior was actually verified.
-
-Distinguish clearly between source metadata, decoder format, internal DSP format, AudioTrack output, AudioFlinger/HAL state, advertised device capability, and external physical endpoint behavior.
-
-## Review Process
-All pull requests require review and approval by repository maintainers before merging. Maintainers review changes for correctness, architecture fit, and maintainability.
-
-## Dependencies and Licensing
-BeatChord is licensed under the **GNU General Public License v3.0 (GPLv3)**.
-
-All contributed code and dependencies must be strictly compatible with GPLv3. Avoid introducing external dependencies unless strictly necessary; any new dependency must be evaluated for necessity, binary size, and license compliance.
+Atamo is licensed under the GNU GPL v3.0. Contributions and any new dependencies
+must be GPLv3-compatible. Please avoid adding a dependency for something a few
+lines of code can do.

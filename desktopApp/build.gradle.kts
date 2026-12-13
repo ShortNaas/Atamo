@@ -4,7 +4,7 @@ import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 /** What the packages, the launcher and the settings footer all say. */
-val appVersion: String = providers.gradleProperty("beatchord.version").orNull
+val appVersion: String = providers.gradleProperty("atamo.version").orNull
     ?.removePrefix("v")
     ?.takeIf { it.isNotBlank() }
     ?: "1.0.0"
@@ -13,11 +13,11 @@ val appVersion: String = providers.gradleProperty("beatchord.version").orNull
 val hostIsWindows = System.getProperty("os.name").contains("Windows", ignoreCase = true)
 val hostIsLinux = System.getProperty("os.name").contains("Linux", ignoreCase = true)
 val hostIsMac = System.getProperty("os.name").contains("Mac", ignoreCase = true)
-val targetOs: String = (providers.gradleProperty("beatchord.target").orNull ?: when {
+val targetOs: String = (providers.gradleProperty("atamo.target").orNull ?: when {
     hostIsWindows -> "windows"
     hostIsLinux -> "linux"
     hostIsMac -> "macos"
-    else -> error("BeatChord desktop supports Linux, Windows, and macOS only")
+    else -> error("Atamo desktop supports Linux, Windows, and macOS only")
 }).lowercase()
 
 val hostArch = System.getProperty("os.arch").lowercase()
@@ -26,7 +26,7 @@ val isArm64 = hostArch == "aarch64" || hostArch == "arm64"
 // Windows installer metadata requires MAJOR.MINOR.BUILD even though the app's public version is
 // displayed without a fourth component. The build number is the desktop version code; it also
 // keeps a "-beta1" suffix out of the numeric installer version.
-val desktopVersionCode = 30
+val desktopVersionCode = 1
 val nativePackageVersion = appVersion.substringBefore('-').split('.').take(2).joinToString(".") + ".$desktopVersionCode"
 
 // FFmpeg decodes audio; see DesktopAudioDecoder.
@@ -36,7 +36,7 @@ val nativeClassifier = when (targetOs) {
     "windows" -> "windows-x86_64"
     "linux" -> "linux-x86_64"
     "macos" -> if (isArm64) "macosx-arm64" else "macosx-x86_64"
-    else -> error("BeatChord desktop supports Linux, Windows, and macOS only")
+    else -> error("Atamo desktop supports Linux, Windows, and macOS only")
 }
 private fun localProperty(name: String): String = rootProject.file("local.properties")
     .takeIf { it.isFile }
@@ -64,9 +64,6 @@ dependencies {
 
     // The shared player loads artwork through Coil, as the phone does.
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.0.4")
-
-    // Automix runs the same two models the Android build does.
-    implementation("com.microsoft.onnxruntime:onnxruntime:1.29.0")
 
     // Decoding, resampling and demuxing for the audio engine.
     implementation("org.bytedeco:javacpp:$javacppVersion")
@@ -125,16 +122,14 @@ java {
     }
 }
 
-/** Builds the Automix analyser from the same C++ the Android app compiles. */
-// Per target, because both write the library under the same name and a Windows cross-build
-// otherwise left a `.dll` where the next Linux run looked for its `.so`.
-val analysisNativeDir = layout.buildDirectory.dir("native/$targetOs")
+/** The Windows media controls (SMTC) library, built per target. */
+val mediaNativeDir = layout.buildDirectory.dir("native/$targetOs")
 
-/** The tiny Windows frame bridge is independent of the optional analyser and SMTC libraries. */
+/** The tiny Windows frame bridge is independent of the optional SMTC library. */
 val windowNativeDir = layout.buildDirectory.dir("native-window/$targetOs")
 
 /**
- * Whether this build is producing the analyser for a platform that is not the one running the
+ * Whether this build is producing natives for a platform that is not the one running the
  * build.
  */
 val crossBuildingForWindows = targetOs == "windows" && !hostIsWindows
@@ -190,21 +185,20 @@ fun findOnPath(tool: String): File? {
 
 fun cmakeBinary(): String = findOnPath("cmake")?.absolutePath ?: "cmake"
 
-val buildAnalysisNative by tasks.registering {
+val buildMediaNative by tasks.registering {
     val cmakeSource = project.file("native")
-    val outputDir = analysisNativeDir.get().asFile
+    val outputDir = mediaNativeDir.get().asFile
     val crossing = crossBuildingForWindows
     val toolchain = project.file("native/mingw-w64.cmake")
-    inputs.dir(rootProject.file("native/analyzer"))
-    inputs.dir(rootProject.file("app/src/main/cpp/jni"))
     inputs.dir(project.file("native"))
     inputs.property("target", targetOs)
     outputs.dir(outputDir)
     onlyIf {
+        if (targetOs != "windows") return@onlyIf false
         val cmake = findOnPath("cmake")
         if (cmake == null) {
             logger.lifecycle(
-                "no usable cmake — building without the Automix analyser. If cmake is installed, " +
+                "no usable cmake — building without Windows media controls. If cmake is installed, " +
                     "a Gradle daemon started before it was on PATH may be in use: ./gradlew --stop",
             )
         }
@@ -213,7 +207,7 @@ val buildAnalysisNative by tasks.registering {
         val ninja = targetOs != "windows" || findOnPath("ninja") != null
         if (cmake != null && (!compiler || !ninja)) {
             logger.lifecycle(
-                "$compilerName or Ninja not found — the Windows build will have no Automix analyser. " +
+                "$compilerName or Ninja not found — the Windows build will have no media controls. " +
                     "Install a MinGW C++ compiler and Ninja, then rebuild.",
             )
         }
@@ -223,12 +217,12 @@ val buildAnalysisNative by tasks.registering {
         val javaHome = System.getProperty("java.home")
         val compiler = if (targetOs == "windows") {
             findOnPath(if (crossing) "x86_64-w64-mingw32-g++" else "g++")
-                ?: error("the Windows C++ compiler disappeared while building the analyser")
+                ?: error("the Windows C++ compiler disappeared while building the natives")
         } else {
             null
         }
         val ninja = if (targetOs == "windows") {
-            findOnPath("ninja") ?: error("Ninja disappeared while building the analyser")
+            findOnPath("ninja") ?: error("Ninja disappeared while building the natives")
         } else {
             null
         }
@@ -262,8 +256,7 @@ val buildAnalysisNative by tasks.registering {
 }
 
 /**
- * Builds the Win32/DWM frame bridge even when the much larger analyser build is skipped during a
- * desktop UI run. It is intentionally absent from Linux builds, whose window manager remains the
+ * Builds the Win32/DWM frame bridge. It is intentionally absent from Linux builds, whose window manager remains the
  * sole owner of decoration and behaviour.
  */
 val buildWindowNative by tasks.registering {
@@ -320,19 +313,14 @@ val buildWindowNative by tasks.registering {
 }
 
 tasks.named<ProcessResources>("processResources") {
-    dependsOn(buildAnalysisNative, buildWindowNative)
-    from(analysisNativeDir) {
+    dependsOn(buildMediaNative, buildWindowNative)
+    from(mediaNativeDir) {
         include("*.so", "*.dll", "*.dylib")
         into("native")
     }
     from(windowNativeDir) {
         include("*.dll")
         into("native")
-    }
-    // The Automix models live here only: the Android build dropped them to stay small.
-    from(file("models")) {
-        include("*.onnx")
-        into("models")
     }
 }
 
@@ -352,7 +340,7 @@ val windowsPortableAssemble by tasks.registering {
     group = "distribution"
     description = "Lays out a Windows-runnable folder: application jars, Windows natives, launcher."
     dependsOn(tasks.named("jar"))
-    val stage = windowsPortableDir.map { it.dir("BeatChord") }
+    val stage = windowsPortableDir.map { it.dir("Atamo") }
     val appJar = tasks.named<Jar>("jar").flatMap { it.archiveFile }
     val runtime = configurations.named("runtimeClasspath")
     val version = appVersion
@@ -376,19 +364,19 @@ val windowsPortableAssemble by tasks.registering {
             val name = if (group.isNullOrBlank()) artifact.file.name else "$group.${artifact.file.name}"
             artifact.file.copyTo(File(lib, name), overwrite = true)
         }
-        appJar.get().asFile.copyTo(File(lib, "beatchord-app.jar"), overwrite = true)
+        appJar.get().asFile.copyTo(File(lib, "atamo-app.jar"), overwrite = true)
 
         // `lib\*` rather than a spelled-out classpath: the wildcard is what keeps this working when
         // a dependency is added, and the JVM is what expands it.
-        File(target, "BeatChord.bat").writeText(
+        File(target, "Atamo.bat").writeText(
             buildString {
                 appendLine("@echo off")
                 appendLine("setlocal")
-                appendLine("rem BeatChord, portable. Needs a Java 21+ runtime on PATH or in JAVA_HOME.")
+                appendLine("rem Atamo, portable. Needs a Java 21+ runtime on PATH or in JAVA_HOME.")
                 appendLine("set \"HERE=%~dp0\"")
                 appendLine("set \"RUNNER=java\"")
                 appendLine("if defined JAVA_HOME set \"RUNNER=%JAVA_HOME%\\bin\\java\"")
-                append("\"%RUNNER%\" -Dbeatchord.version=$version")
+                append("\"%RUNNER%\" -Datamo.version=$version")
                 appendLine(" -cp \"%HERE%lib\\*\" $mainClass %*")
                 appendLine("endlocal")
             },
@@ -401,8 +389,8 @@ val windowsPortableAssemble by tasks.registering {
             ZipFile(jar).use { zip -> zip.getEntry(entry) != null }
         }
         val problems = buildList {
-            if (!holds("com/music/beatchord/desktop/MainKt.class")) {
-                add("the BeatChord desktop entry point is missing")
+            if (!holds("work/naas/atamo/desktop/MainKt.class")) {
+                add("the Atamo desktop entry point is missing")
             }
             if (!holds("androidx/compose/runtime/Composer.class")) {
                 add("the Compose runtime is missing")
@@ -421,15 +409,7 @@ val windowsPortableAssemble by tasks.registering {
         }
         check(problems.isEmpty()) { "windowsPortable: " + problems.joinToString("; ") }
 
-        val analyser = File(analysisNativeDir.get().asFile, "beatchord_analysis.dll").isFile
-        logger.lifecycle(
-            if (analyser) {
-                "windowsPortable: verified — Compose runtime, Windows renderer, Windows FFmpeg, Automix analyser."
-            } else {
-                "windowsPortable: verified, but no beatchord_analysis.dll — Automix will not run in this archive. " +
-                    "Rebuild with: nix-shell -p cmake pkgsCross.mingwW64.buildPackages.gcc"
-            },
-        )
+        logger.lifecycle("windowsPortable: verified — Compose runtime, Windows renderer, Windows FFmpeg.")
     }
 }
 
@@ -438,17 +418,17 @@ val windowsPortable by tasks.registering(Zip::class) {
     description = "Zips the portable Windows folder for copying to a Windows machine."
     dependsOn(windowsPortableAssemble)
     from(windowsPortableDir)
-    archiveFileName.set("BeatChord-$appVersion-windows-portable.zip")
+    archiveFileName.set("Atamo-$appVersion-windows-portable.zip")
     destinationDirectory.set(layout.buildDirectory.dir("distributions"))
     doLast { logger.lifecycle("windowsPortable: ${archiveFile.get().asFile.absolutePath}") }
 }
 
-val composeMainClass = "com.music.beatchord.desktop.MainKt"
+val composeMainClass = "work.naas.atamo.desktop.MainKt"
 
 // Pinned so a change to `rootProject.name` cannot silently rename the generated
 // resources package out from under the imports in Main.kt and DesktopApp.kt.
 compose.resources {
-    packageOfResClass = "beatchord.desktopapp.generated.resources"
+    packageOfResClass = "atamo.desktopapp.generated.resources"
 }
 
 compose.desktop {
@@ -459,7 +439,7 @@ compose.desktop {
         mainClass = composeMainClass
         jvmArgs("-Xmx512m")
         jvmArgs("-XX:+UseG1GC", "-XX:G1PeriodicGCInterval=20000", "-XX:G1PeriodicGCSystemLoadThreshold=0")
-        jvmArgs("-Dbeatchord.version=$appVersion")
+        jvmArgs("-Datamo.version=$appVersion")
 
         buildTypes.release.proguard {
             isEnabled.set(false)
@@ -477,11 +457,11 @@ compose.desktop {
                 TargetFormat.Deb,
                 TargetFormat.Rpm,
             )
-            packageName = "BeatChord"
+            packageName = "Atamo"
             packageVersion = nativePackageVersion
             description = "Offline music player"
-            vendor = "BeatChord contributors"
-            copyright = "Copyright © 2026 BeatChord contributors"
+            vendor = "Atamo contributors"
+            copyright = "Copyright © 2026 Atamo contributors"
 
             modules(
                 "java.base",
@@ -505,9 +485,9 @@ compose.desktop {
 
             macOS {
                 iconFile.set(project.file("packaging/icons/AppIcon.icns"))
-                bundleID = "work.naas.beatchord"
+                bundleID = "work.naas.atamo"
                 appCategory = "public.app-category.music"
-                dockName = "BeatChord"
+                dockName = "Atamo"
                 infoPlist {
                     extraKeysRawXml = """
                         <key>NSRequiresAquaSystemAppearance</key>
@@ -527,7 +507,7 @@ compose.desktop {
             windows {
                 iconFile.set(project.file("packaging/icons/AppIcon.ico"))
                 upgradeUuid = "8f3c1d24-6a2b-4f5e-9c17-2b8d54e0a913"
-                menuGroup = "BeatChord"
+                menuGroup = "Atamo"
                 shortcut = true
                 dirChooser = false
                 perUserInstall = true

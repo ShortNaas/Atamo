@@ -9,22 +9,9 @@
 -dontobfuscate
 -keepattributes SourceFile,LineNumberTable,Signature,InnerClasses,EnclosingMethod,Exceptions,*Annotation*
 
-# ---- Script engines and extractors ------------------------------------------
-# Rhino compiles and runs YouTube's player JavaScript and binds Java classes into
-# it reflectively; NewPipe and InnerTubeX drive it and parse with nanojson/jsoup.
--keep class org.mozilla.javascript.** { *; }
--keep class org.mozilla.classfile.** { *; }
--keep class org.schabi.newpipe.** { *; }
--keep class com.grack.nanojson.** { *; }
+# ---- Native and HTML ----------------------------------------------------------
+# jsoup parses the lyrics providers' pages.
 -keep class org.jsoup.** { *; }
--keep class com.metrolist.** { *; }
--keep class com.dokar.quickjs.** { *; }
-
-# ---- Native and crypto --------------------------------------------------------
-# ONNX Runtime and QuickJS are called from JNI, which R8 cannot see. SMBJ picks
-# its BouncyCastle providers and event bus handlers reflectively.
-# ONNX Runtime is no longer on Android's classpath; shared's BeatTracker/VocalTracker still name it.
--dontwarn ai.onnxruntime.**
 
 # jaudiotagger: desktop-only image/UI code paths it never takes on Android
 # (TagOptionSingleton.isAndroid), and format handlers it picks by reflection.
@@ -32,9 +19,6 @@
 -dontwarn java.awt.**
 -dontwarn javax.imageio.**
 -dontwarn javax.swing.**
--keep class com.hierynomus.** { *; }
--keep class net.engio.mbassy.** { *; }
--keep class org.bouncycastle.** { *; }
 -keepclasseswithmembernames,includedescriptorclasses class * { native <methods>; }
 # The vendored FFmpeg extension's JNI calls back into this by name to grow
 # its output buffer (native/ffmpeg/ffmpeg_jni.cc, JNI_OnLoad).
@@ -43,29 +27,14 @@
 }
 
 # ---- Serialization --------------------------------------------------------------
-# protobuf-lite reads its generated messages' fields reflectively.
--keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
-# Ktor resolves serializers and engine pieces by type at runtime.
--keep class io.ktor.** { *; }
 # Our own @Serializable models, whole: kotlinx.serialization's bundled rules
 # cover the generated serializers, and keeping the classes too costs little.
--keep @kotlinx.serialization.Serializable class com.music.beatchord.** { *; }
--keep @kotlinx.serialization.Serializable class com.my.kizzy.** { *; }
-
-# ---- WebView bridges ------------------------------------------------------------
-# PoToken minting calls back into these from JavaScript.
--keepclassmembers class * {
-    @android.webkit.JavascriptInterface <methods>;
-}
+-keep @kotlinx.serialization.Serializable class work.naas.atamo.** { *; }
 
 # ---- JVM-only APIs ------------------------------------------------------------
-# Referenced by desktop-only paths in Rhino (JSR-223, java.beans, dynalink),
-# mbassy's EL filters, SMBJ's Kerberos and Ktor's IntelliJ debugger probe. None
-# of them exist on Android and none of those paths run here — the debug build,
-# which R8 never touches, has always lived without them.
+# Referenced by desktop-only paths in libraries (jaudiotagger and friends). None
+# of them exist on Android and none of those paths run here.
 -dontwarn java.beans.**
 -dontwarn java.lang.management.**
 -dontwarn javax.el.**
 -dontwarn javax.script.**
--dontwarn jdk.dynalink.**
--dontwarn org.ietf.jgss.**

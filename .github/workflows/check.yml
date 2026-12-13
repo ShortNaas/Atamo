@@ -61,12 +61,6 @@ jobs:
       - name: Build the distributable
         run: ./gradlew :desktopApp:createDistributable
 
-      - name: The analyser is in the jar
-        run: |
-          jar=$(ls desktopApp/build/compose/binaries/main/app/BeatChord/lib/app/desktopApp*.jar)
-          jar tf "$jar" | grep -q 'native/libbeatchord_analysis.so'
-          jar tf "$jar" | grep -q 'models/.*\.onnx'
-
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -104,15 +98,6 @@ jobs:
       - name: Build the distributable
         run: .\gradlew.bat :desktopApp:createDistributable
 
-      - name: The analyser is in the jar
-        shell: bash
-        run: |
-          jar=$(ls desktopApp/build/compose/binaries/main/app/BeatChord/app/desktopApp*.jar)
-          jar tf "$jar" | grep -q 'native/beatchord_analysis.dll'
-          jar tf "$jar" | grep -q 'models/.*\.onnx'
-          # WinRT, so only MSVC can build it and only this job ever does.
-          jar tf "$jar" | grep -q 'native/beatchord_smtc.dll'
-
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -147,11 +132,6 @@ jobs:
 
       - name: Build the distributable
         run: ./gradlew :desktopApp:createDistributable
-
-      - name: The analyser and models are in the jar
-        run: |
-          jar=$(ls desktopApp/build/compose/binaries/main/app/BeatChord.app/Contents/app/desktopApp*.jar)
-          jar tf "$jar" | grep -q 'models/.*\.onnx'
 
       - name: Upload test reports
         if: failure()
@@ -216,7 +196,7 @@ jobs:
       - name: Upload the dev APK
         uses: actions/upload-artifact@v4
         with:
-          name: beatchord-dev-debug
+          name: atamo-dev-debug
           path: app/build/outputs/apk/dev/debug/*.apk
 
       - name: Upload test reports
@@ -225,21 +205,3 @@ jobs:
         with:
           name: android-test-reports
           path: app/build/reports/tests/
-
-  backend:
-    name: Backend · Go
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
-
-      - run: go build ./...
-      - run: go vet ./...
-      - run: go test ./...

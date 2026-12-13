@@ -27,12 +27,10 @@ kotlin {
         val jvmSharedMain by creating {
             dependsOn(commonMain.get())
             dependencies {
-                // Compile-only: the two applications supply the runtime artifact themselves.
-                compileOnly("com.microsoft.onnxruntime:onnxruntime:1.20.0")
                 // The lyrics providers' network stack and JSON, at the phone's
                 // versions — both applications call the same code, so they
                 // resolve the same libraries. OkHttp is the one client: see
-                // [com.music.beatchord.data.Http].
+                // [work.naas.atamo.data.Http].
                 api("com.squareup.okhttp3:okhttp:4.12.0")
                 api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
                 api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
@@ -56,7 +54,7 @@ kotlin {
 }
 
 android {
-    namespace = "com.music.beatchord.shared"
+    namespace = "work.naas.atamo.shared"
     compileSdk = 36
     // Without a minSdk the merger treats this library as pre-API-4 and silently
     // adds READ_PHONE_STATE (and the old storage permissions) to the app.

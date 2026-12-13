@@ -25,62 +25,27 @@ val localProps = Properties().apply {
 }
 
 /*
- * Where Listen Together's party server lives. Not a credential — it is a public
- * URL, and every device in a party has to be pointed at the same one — but it is
- * deployment-specific rather than a property of the source, which is what puts
- * it here beside the others instead of in a constant.
- *
- * Empty is a supported state, not a broken build: the field below is only the
- * *default* the address box on the Listen Together screen starts with, and
- * anything typed there wins and persists. So a fresh checkout without this line
- * builds and runs, and simply asks for an address the first time somebody opens
- * the screen. See ListenTogether.DEFAULT_SERVER.
- */
-val listenTogetherServer: String = (
-    localProps.getProperty("LISTEN_TOGETHER_SERVER")
-        ?: System.getenv("LISTEN_TOGETHER_SERVER")
-        ?: "https://beatchord-listen-together.onrender.com"
-    ).trim().trimEnd('/')
-
-/*
- * Bump this by hand before cutting each sideloaded test build ("beta2",
- * "beta3", ...) and blank it out before cutting the real release. Marks the
- * versionName below as a pre-release: AppUpdateChecker.isNewer() treats any
- * "-suffix" as older than a clean release of the same number, so testers
- * still get the update prompt once the matching tag is actually published.
- *
- * Applied to release builds as well as debug ones, and that is the whole
- * point of it. A sideloaded beta is a *release* build — signed with the real
- * key, installed over the real package — so leaving the marker off it is
- * exactly the case that strands a tester: their build calls itself 1.6.1,
- * the published 1.6.1 then matches it, isNewer() says no, and no prompt ever
- * comes. Blanking this line is the one step that turns a beta into a release,
- * so it is the one place to get right.
+ * Set ("beta1", "beta2", ...) for a sideloaded test build and blank for a
+ * release; it marks the versionName as a pre-release on every build type.
  */
 val betaSuffix = ""
 
 android {
-    namespace = "com.music.beatchord"
+    namespace = "work.naas.atamo"
     // Compiled against 37 — Media3 and Compose want it — while targetSdk stays 36.
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "work.naas.beatchord"
+        applicationId = "work.naas.atamo"
         // 26 keeps reach wide; real-time blur (RenderEffect) kicks in on API 31+,
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
         targetSdk = 36
-        versionCode = 27
+        versionCode = 1
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Last.fm credentials are supplied locally and never committed.
-        buildConfigField(
-            "String",
-            "LISTEN_TOGETHER_SERVER",
-            "\"${listenTogetherServer.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
-        )
     }
 
     splits {
@@ -106,12 +71,12 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationId = "work.naas.beatchord.dev"
-            resValue("string", "app_name", "BeatChord Dev")
+            applicationId = "work.naas.atamo.dev"
+            resValue("string", "app_name", "Atamo Dev")
         }
         create("prod") {
             dimension = "env"
-            // Matches defaultConfig (work.naas.beatchord; the original app was com.music.beatchord).
+            // Matches defaultConfig (work.naas.atamo; the original app was work.naas.atamo).
         }
     }
 
@@ -148,9 +113,8 @@ android {
              * shape the compiler emits, and the whole UI runs measurably slower.
              *
              * Nothing is renamed (-dontobfuscate), and every library that reaches
-             * for classes by name — Rhino running YouTube's player JavaScript,
-             * NewPipe, InnerTubeX, QuickJS, SMBJ and BouncyCastle, ONNX's JNI,
-             * protobuf-lite, Ktor — is kept whole: see proguard-rules.pro. What R8
+             * for classes by name — jsoup, jaudiotagger, the FFmpeg JNI — is kept
+             * whole: see proguard-rules.pro. What R8
              * is left to optimise is Compose, Media3, coroutines and our own
              * code, which is where the time goes. Checked on a device through the
              * `benchmark` build type below before it ships.
@@ -235,7 +199,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.navigation:navigation-compose:2.8.5")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     // ProcessLifecycleOwner: whether the app is on screen, for the open-app count.
@@ -248,11 +211,10 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.11.0")
     implementation("androidx.media3:media3-session:1.11.0")
     implementation("androidx.media3:media3-common:1.11.0")
-    implementation("androidx.media3:media3-datasource-okhttp:1.11.0")
     // FFmpeg audio decoding for what the phone has no decoder of its own for:
     // ALAC on every phone, and AC-4, E-AC-3 / AC-3 (Dolby Atmos music),
     // TrueHD and DTS on phones without Dolby or DTS licensed in. Added as the
-    // *last* audio renderer in silenceSkippingRenderers, so a platform decoder
+    // *last* audio renderer in audioRenderers, so a platform decoder
     // still wins wherever one exists. No artifact: the extension's Java half is
     // vendored under app/src/main/java/androidx/media3/decoder/ffmpeg, and
     // libffmpegJNI.so under src/main/jniLibs is built from librempeg (the only
@@ -269,30 +231,11 @@ dependencies {
     implementation("dev.chrisbanes.haze:haze:1.3.1")
     implementation("dev.chrisbanes.haze:haze-materials:1.3.1")
 
-    // ---- QR encoding, for the party invite ----
-    // `core` only: the `android-core`/`zxing-android-embedded` artifacts bring
-    // a camera scanner and an Activity with it, and nothing here reads a code —
-    // a party is joined by tapping somebody else's link or typing six
-    // characters. This produces the bit matrix; the drawing is ours, in
-    // [com.music.beatchord.ui.components.QrCode], so the result is styled like
-    // the rest of the app rather than a stock black-and-white bitmap.
-    implementation("com.google.zxing:core:3.5.3")
-
-    // ---- Markdown rendering (release notes in the update dialog) ----
-    // Pure Compose, not an AndroidView wrapper — needed so the text composes
-    // correctly under the dialog's Haze blur.
-    implementation("com.halilibo.compose-richtext:richtext-ui-material3:0.20.0")
-    implementation("com.halilibo.compose-richtext:richtext-commonmark:0.20.0")
-
     // ---- Lyrics: HTML scraping (jsoup) is shared's; serialization for its JSON ----
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
 
     // ---- Tag editor: reads/writes MP3, FLAC, M4A, OGG/Opus, WAV, AIFF tags and artwork ----
     implementation("net.jthink:jaudiotagger:3.0.1")
-
-    // ---- Automix: no ONNX runtime on Android ----
-    // Beat This! and open-unmix (~30 MB with the runtime) were dropped to keep the
-    // APK small; Automix runs on the DSP analysis alone. Desktop still ships them.
 
     // No Google Cast: it pulled in Google Play services, and a receiver can't open files on this phone.
 
@@ -331,10 +274,10 @@ val verifyDevInstall = tasks.register("verifyDevInstall") {
             .drop(1)
             .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 && it[1] == "device" }?.get(0) }
         serials.forEach { serial ->
-            logger.lifecycle("verifyDevInstall: compiling work.naas.beatchord.dev on $serial")
+            logger.lifecycle("verifyDevInstall: compiling work.naas.atamo.dev on $serial")
             ProcessBuilder(
                 adbPath, "-s", serial, "shell", "cmd", "package", "compile",
-                "-m", "verify", "-f", "work.naas.beatchord.dev",
+                "-m", "verify", "-f", "work.naas.atamo.dev",
             ).inheritIO().start().waitFor()
         }
     }

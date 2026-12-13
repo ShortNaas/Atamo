@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BeatChord Android Design Prototype — Phase 1</title>
+<title>Atamo Android Design Prototype — Phase 1</title>
 <style>
   :root {
     --bg-color: #000000;
@@ -1010,7 +1010,7 @@
 <!-- Left: Companion Panel & Issue Checklist -->
 <aside id="companion-panel">
   <div class="brand-badge">Phase 1 Design Review</div>
-  <h1 class="panel-title">BeatChord Android Architecture & UI Prototype</h1>
+  <h1 class="panel-title">Atamo Android Architecture & UI Prototype</h1>
   <p class="panel-subtitle">
     Interactive Figma-grade mockups for all 14 requested Android issues. Click screens below or click directly inside the phone.
   </p>
@@ -1705,7 +1705,7 @@
 
       <div style="padding: 0 16px 12px 16px;">
         <p style="font-size: 13px; color: var(--text-secondary);">
-          Songs in your local storage that haven't been played yet on BeatChord.
+          Songs in your local storage that haven't been played yet on Atamo.
         </p>
       </div>
 
@@ -2033,13 +2033,13 @@
       </div>
 
       <!-- About Group -->
-      <div class="settings-group-header">About BeatChord</div>
+      <div class="settings-group-header">About Atamo</div>
       <div class="settings-group">
         <div class="settings-row">
           <div class="settings-row-left">
             <svg class="settings-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
             <div>
-              <div class="settings-title">BeatChord v1.0.0</div>
+              <div class="settings-title">Atamo v1.0.0</div>
               <div class="settings-subtitle">100% Local-First Offline Music Player &middot; GPLv3</div>
             </div>
           </div>
@@ -2260,9 +2260,9 @@
     modal.innerHTML = `
       <div class="dialog-box" style="border: 2px solid var(--accent-blue);" onclick="event.stopPropagation()">
         <div style="font-size: 11px; font-weight: 700; color: var(--accent-blue); text-transform: uppercase; margin-bottom: 6px;">Android System Scoped Storage Prompt</div>
-        <div class="dialog-title">Allow BeatChord to delete this file?</div>
+        <div class="dialog-title">Allow Atamo to delete this file?</div>
         <div class="dialog-msg">
-          BeatChord is requesting permission to delete "<strong>${state.mockSongs[0].title}.mp3</strong>" from external media storage.
+          Atamo is requesting permission to delete "<strong>${state.mockSongs[0].title}.mp3</strong>" from external media storage.
         </div>
         <div class="dialog-buttons">
           <button class="dialog-btn cancel" onclick="showToast('Delete permission denied'); closeModal();">Deny</button>
@@ -2330,7 +2330,7 @@
         <div class="dialog-msg">Select destination folder for "<strong>${s.title}</strong>". MediaStore entry and playlist identity will stay intact.</div>
 
         <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;">
-          <div class="chip active" style="padding: 10px; border-radius: 10px;" onclick="executeMove('Music')">📁 /Music/BeatChord</div>
+          <div class="chip active" style="padding: 10px; border-radius: 10px;" onclick="executeMove('Music')">📁 /Music/Atamo</div>
           <div class="chip" style="padding: 10px; border-radius: 10px;" onclick="executeMove('Podcasts')">📁 /Podcasts</div>
           <div class="chip" style="padding: 10px; border-radius: 10px;" onclick="executeMove('Audiobooks')">📁 /Audiobooks</div>
           <div class="chip" style="padding: 10px; border-radius: 10px;" onclick="executeMove('Downloads')">📁 /Downloads</div>

@@ -15,7 +15,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BeatChord"
+rootProject.name = "Atamo"
 include(":shared")
 include(":sharedUi")
 include(":desktopApp")

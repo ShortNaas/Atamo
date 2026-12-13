@@ -103,7 +103,7 @@ kotlin {
 }
 
 android {
-    namespace = "com.music.beatchord.sharedui"
+    namespace = "work.naas.atamo.sharedui"
     compileSdk = 36
     defaultConfig {
         minSdk = 26
@@ -112,6 +112,6 @@ android {
 
 compose.resources {
     publicResClass = true
-    packageOfResClass = "com.music.beatchord.sharedui.resources"
+    packageOfResClass = "work.naas.atamo.sharedui.resources"
     generateResClass = always
 }

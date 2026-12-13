@@ -53,32 +53,26 @@ jobs:
       - run: chmod +x gradlew
 
       - name: Tests
-        run: ./gradlew :shared:jvmTest :desktopApp:test -Pbeatchord.version=${{ steps.version.outputs.value }}
+        run: ./gradlew :shared:jvmTest :desktopApp:test -Patamo.version=${{ steps.version.outputs.value }}
 
       - name: Build deb, rpm and the app image
         run: |
           ./gradlew :desktopApp:packageDeb :desktopApp:packageRpm :desktopApp:createDistributable \
-            -Pbeatchord.version=${{ steps.version.outputs.value }}
-
-      - name: The analyser and models are in the jar
-        run: |
-          jar=$(ls desktopApp/build/compose/binaries/main/app/BeatChord/lib/app/desktopApp*.jar)
-          jar tf "$jar" | grep -q 'native/libbeatchord_analysis.so'
-          jar tf "$jar" | grep -q 'models/.*\.onnx'
+            -Patamo.version=${{ steps.version.outputs.value }}
 
       - name: Build the AppImage
         run: |
           desktopApp/packaging/appimage.sh \
-            desktopApp/build/compose/binaries/main/app/BeatChord \
-            dist/BeatChord-${{ steps.version.outputs.value }}-linux-x86_64.AppImage \
+            desktopApp/build/compose/binaries/main/app/Atamo \
+            dist/Atamo-${{ steps.version.outputs.value }}-linux-x86_64.AppImage \
             "$PWD/appimagetool.AppImage"
 
       - name: Collect
         run: |
           v=${{ steps.version.outputs.value }}
           mkdir -p dist
-          cp desktopApp/build/compose/binaries/main/deb/*.deb "dist/BeatChord-$v-linux-amd64.deb"
-          cp desktopApp/build/compose/binaries/main/rpm/*.rpm "dist/BeatChord-$v-linux-x86_64.rpm"
+          cp desktopApp/build/compose/binaries/main/deb/*.deb "dist/Atamo-$v-linux-amd64.deb"
+          cp desktopApp/build/compose/binaries/main/rpm/*.rpm "dist/Atamo-$v-linux-x86_64.rpm"
           ls -lh dist
 
       - uses: actions/upload-artifact@v4
@@ -126,30 +120,21 @@ jobs:
           : > local.properties
 
       - name: Tests
-        run: .\gradlew.bat :shared:jvmTest :desktopApp:test "-Pbeatchord.version=${{ steps.version.outputs.value }}"
+        run: .\gradlew.bat :shared:jvmTest :desktopApp:test "-Patamo.version=${{ steps.version.outputs.value }}"
 
       - name: Build msi, exe and the app image
         run: |
-          .\gradlew.bat :desktopApp:packageMsi :desktopApp:packageExe :desktopApp:createDistributable "-Pbeatchord.version=${{ steps.version.outputs.value }}"
-
-      - name: The analyser and models are in the jar
-        shell: bash
-        run: |
-          jar=$(ls desktopApp/build/compose/binaries/main/app/BeatChord/app/desktopApp*.jar)
-          jar tf "$jar" | grep -q 'native/beatchord_analysis.dll'
-          jar tf "$jar" | grep -q 'models/.*\.onnx'
-          # WinRT, so only MSVC can build it and only this job ever does.
-          jar tf "$jar" | grep -q 'native/beatchord_smtc.dll'
+          .\gradlew.bat :desktopApp:packageMsi :desktopApp:packageExe :desktopApp:createDistributable "-Patamo.version=${{ steps.version.outputs.value }}"
 
       - name: Collect
         shell: pwsh
         run: |
           $v = "${{ steps.version.outputs.value }}"
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item desktopApp/build/compose/binaries/main/msi/*.msi "dist/BeatChord-$v-windows-x64.msi"
-          Copy-Item desktopApp/build/compose/binaries/main/exe/*.exe "dist/BeatChord-$v-windows-x64-setup.exe"
-          7z a -tzip -mx=5 "dist/BeatChord-$v-windows-x64-portable.zip" `
-            "desktopApp/build/compose/binaries/main/app/BeatChord/*" | Out-Null
+          Copy-Item desktopApp/build/compose/binaries/main/msi/*.msi "dist/Atamo-$v-windows-x64.msi"
+          Copy-Item desktopApp/build/compose/binaries/main/exe/*.exe "dist/Atamo-$v-windows-x64-setup.exe"
+          7z a -tzip -mx=5 "dist/Atamo-$v-windows-x64-portable.zip" `
+            "desktopApp/build/compose/binaries/main/app/Atamo/*" | Out-Null
           Get-ChildItem dist | Format-Table Name, Length
 
       - uses: actions/upload-artifact@v4
@@ -195,17 +180,12 @@ jobs:
       - run: chmod +x gradlew
 
       - name: Tests
-        run: ./gradlew :shared:jvmTest :desktopApp:test -Pbeatchord.version=${{ steps.version.outputs.value }}
+        run: ./gradlew :shared:jvmTest :desktopApp:test -Patamo.version=${{ steps.version.outputs.value }}
 
       - name: Build DMG, PKG and the app bundle
         run: |
           ./gradlew :desktopApp:packageDmg :desktopApp:packagePkg :desktopApp:createDistributable \
-            -Pbeatchord.version=${{ steps.version.outputs.value }}
-
-      - name: The analyser and models are in the jar
-        run: |
-          jar=$(ls desktopApp/build/compose/binaries/main/app/BeatChord.app/Contents/app/desktopApp*.jar)
-          jar tf "$jar" | grep -q 'models/.*\.onnx'
+            -Patamo.version=${{ steps.version.outputs.value }}
 
       - name: Collect
         run: |
@@ -213,12 +193,12 @@ jobs:
           arch="${{ matrix.arch }}"
           mkdir -p dist
           for f in desktopApp/build/compose/binaries/main/dmg/*.dmg; do
-            [ -f "$f" ] && cp "$f" "dist/BeatChord-$v-macos-$arch.dmg"
+            [ -f "$f" ] && cp "$f" "dist/Atamo-$v-macos-$arch.dmg"
           done
           for f in desktopApp/build/compose/binaries/main/pkg/*.pkg; do
-            [ -f "$f" ] && cp "$f" "dist/BeatChord-$v-macos-$arch.pkg"
+            [ -f "$f" ] && cp "$f" "dist/Atamo-$v-macos-$arch.pkg"
           done
-          ditto -c -k --keepParent desktopApp/build/compose/binaries/main/app/BeatChord.app "dist/BeatChord-$v-macos-$arch.zip"
+          ditto -c -k --keepParent desktopApp/build/compose/binaries/main/app/Atamo.app "dist/Atamo-$v-macos-$arch.zip"
           ls -lh dist
 
       - uses: actions/upload-artifact@v4
@@ -261,9 +241,9 @@ jobs:
         id: signing
         run: |
           if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
-            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > beatchord-release.jks
+            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > atamo-release.jks
             {
-              echo "storeFile=beatchord-release.jks"
+              echo "storeFile=atamo-release.jks"
               echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}"
               echo "keyAlias=${{ secrets.KEY_ALIAS }}"
               echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
@@ -304,7 +284,7 @@ jobs:
 
       - name: Build the signed APK
         if: steps.signing.outputs.signed == 'true'
-        run: ./gradlew :app:assembleProdRelease -Pbeatchord.version=${{ steps.version.outputs.value }}
+        run: ./gradlew :app:assembleProdRelease -Patamo.version=${{ steps.version.outputs.value }}
 
       - name: Build a dev-signed APK
         if: steps.signing.outputs.signed != 'true'
@@ -314,9 +294,9 @@ jobs:
         run: |
           mkdir -p dist
           if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
-            cp app/build/outputs/apk/prod/release/*universal*.apk "dist/BeatChord-${{ steps.version.outputs.value }}.apk"
+            cp app/build/outputs/apk/prod/release/*universal*.apk "dist/Atamo-${{ steps.version.outputs.value }}.apk"
           else
-            cp app/build/outputs/apk/dev/debug/*universal*.apk "dist/BeatChord-${{ steps.version.outputs.value }}-dev.apk"
+            cp app/build/outputs/apk/dev/debug/*universal*.apk "dist/Atamo-${{ steps.version.outputs.value }}-dev.apk"
           fi
           ls -lh dist
 
@@ -346,7 +326,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: BeatChord ${{ github.ref_name }}
+          name: Atamo ${{ github.ref_name }}
           draft: true
           files: dist/*
         env:

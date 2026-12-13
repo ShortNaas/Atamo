@@ -41,7 +41,7 @@
         android:maxSdkVersion="28" />
 
     <application
-        android:name=".BeatChordApplication"
+        android:name=".AtamoApplication"
         android:allowBackup="false"
         android:appCategory="audio"
         android:usesCleartextTraffic="false"
@@ -51,7 +51,7 @@
         android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.BeatChord"
+        android:theme="@style/Theme.Atamo"
         tools:targetApi="34">
 
         <!--
@@ -101,7 +101,7 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
-            android:theme="@style/Theme.BeatChord">
+            android:theme="@style/Theme.Atamo">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -110,7 +110,7 @@
                   the assistant, Android Auto's media list and the OEM pickers
                   that put up "Complete action using" all ask for
                   MAIN/APP_MUSIC by name and list whoever answers — a launcher
-                  entry alone is not enough, which is why BeatChord was missing
+                  entry alone is not enough, which is why Atamo was missing
                   from that dialog while every other player on the device was in
                   it.
                 -->

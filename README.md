@@ -187,7 +187,7 @@ Please be kind to each other in issues and discussions (see the
 - **Copyleft.** Atamo is free software under the GPLv3. The license does not
   let anyone forbid others from selling or redistributing copies, but any
   distribution must come with the Corresponding Source under the same license.
-- Atamo is not associated with Google LLC, YouTube, or any streaming service.
+- Atamo is not associated with any streaming service.
 
 <div align="center">
 

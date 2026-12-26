@@ -140,6 +140,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var lyricsFor: Triple<String, Set<LyricsSource>, Boolean>? = null
     /** Whether the network was allowed for the lookup [lyricsFor] names. */
     private var lyricsOnlineTried = false
+    /** The current track's cached lyrics predate word timings; see [CachedLyrics.complete]. */
+    private var lyricsCacheStale = false
 
     /**
      * Called as the playing track changes; cheap no-op when already loaded.
@@ -172,7 +174,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         val key = Triple(videoId, sources, AppSettings.offlineLyrics.value)
         // Same track: done, unless the network is now allowed and was not yet asked.
-        if (lyricsFor == key && (!online || lyricsOnlineTried || !_lyrics.value.isNullOrEmpty())) return
+        if (lyricsFor == key && (!online || lyricsOnlineTried || (!_lyrics.value.isNullOrEmpty() && !lyricsCacheStale))) return
         // The duration lands a beat after the track, and a database match needs
         // it. Turned away here rather than inside the job below: claiming the
         // lookup first and giving it up asynchronously means the very re-trigger
@@ -183,6 +185,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (localUri == null && durationMs <= 0L) return
         lyricsFor = key
         lyricsOnlineTried = online
+        lyricsCacheStale = false
         lyricsGeneration += 1
         val generation = lyricsGeneration
         currentLyricsRequest = LyricsRequest(videoId, title, artist, durationMs, album, localUri, localPath)
@@ -209,7 +212,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // nothing is being matched here — these lyrics were written into
             // this exact file, for this exact recording.
             // A line the listener fixed beats everything, the file's own tag included.
-            work.naas.atamo.data.lyrics.LocalLyricsStore.get(getApplication(), videoId, title, artist, localUri, localPath)
+            // Read once: it answers both "did the listener edit these" and "are they cached".
+            val cachedLyrics = work.naas.atamo.data.lyrics.LocalLyricsStore.get(
+                getApplication(),
+                videoId,
+                title,
+                artist,
+                localUri,
+                localPath,
+            )
+            cachedLyrics
                 ?.takeIf { it.edited }
                 ?.let { edited ->
                     _lyrics.value = edited.lines
@@ -229,19 +241,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
 
             // Check offline cached lyrics before attempting network access
-            val cachedLyrics = work.naas.atamo.data.lyrics.LocalLyricsStore.get(
-                getApplication(),
-                videoId,
-                title,
-                artist,
-                localUri,
-                localPath,
-            )
             if (cachedLyrics != null) {
                 _lyrics.value = cachedLyrics.lines
                 _lyricsSource.value = cachedLyrics.source
                 _lyricsChecked.value = true
-                return@launch
+                // An entry from before word timings were cached is asked for once more,
+                // and only with the lyrics view open; it stays on screen meanwhile.
+                if (cachedLyrics.complete || AppSettings.offlineLyrics.value) return@launch
+                lyricsCacheStale = true
+                if (!online) return@launch
             }
 
             if (!online) {
@@ -265,10 +273,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 onSourceCancelled = { source -> providerCancelled(generation, source) },
             )
             val selected = selectedLyricsSource?.let(lyricsProviderResults::get) ?: found
-            _lyrics.value = selected?.lines
-            _lyricsSource.value = selected?.source
+            _lyrics.value = selected?.lines ?: cachedLyrics?.lines
+            _lyricsSource.value = selected?.source ?: cachedLyrics?.source
             _lyricsChecked.value = true
-            selected?.lines?.let { lines ->
+            // An old entry the network had nothing better for is re-saved, so it is not asked again.
+            (selected?.lines ?: cachedLyrics?.lines)?.let { lines ->
                 work.naas.atamo.data.lyrics.LocalLyricsStore.save(
                     context = getApplication(),
                     videoId = videoId,
@@ -277,7 +286,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     localUri = localUri,
                     localPath = localPath,
                     lines = lines,
-                    source = selected.source,
+                    source = selected?.source ?: cachedLyrics?.source,
                 )
             }
         }

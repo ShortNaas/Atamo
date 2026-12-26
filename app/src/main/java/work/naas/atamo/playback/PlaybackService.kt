@@ -399,7 +399,6 @@ class PlaybackService : MediaLibraryService() {
 
             loadLyricsForCurrentTrack()
             if (exoPlayer.isPlaying) startLyricsTicker()
-            refreshCustomLayouts()
         }
 
         /**
@@ -1048,6 +1047,8 @@ class PlaybackService : MediaLibraryService() {
         // Covers crossfades too: a blended advance never reaches
         // onMediaItemTransition, and [adoptPlayer] calls this handler by hand.
         publishWidgetState()
+        // Same for the notification/lock-screen heart, or it keeps the last track's state.
+        refreshCustomLayouts()
         loadLyricsForCurrentTrack()
         if (exoPlayer.isPlaying) startLyricsTicker()
     }

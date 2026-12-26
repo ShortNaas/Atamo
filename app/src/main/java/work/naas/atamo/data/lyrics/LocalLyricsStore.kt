@@ -16,6 +16,11 @@ data class CachedLyrics(
     val fetchedTimestampMs: Long,
     /** The listener changed these lines; they win over the file's own tag. */
     val edited: Boolean = false,
+    /**
+     * False for entries written before word timings were kept: they hold line
+     * stamps only, so a provider that has word timings is worth asking once more.
+     */
+    val complete: Boolean = true,
 )
 
 object LocalLyricsStore {
@@ -54,6 +59,14 @@ object LocalLyricsStore {
             val timestamp = json.optLong("timestamp", 0L)
             val sourceName = json.optString("source", null)
             val source = sourceName?.let { runCatching { LyricsSource.valueOf(it) }.getOrNull() }
+            val edited = json.optBoolean("edited", false)
+            // Word timings, background vocals and alignment, in the form the embedded tag uses.
+            val enhanced = json.optString("lrc").takeIf { it.isNotBlank() }
+                ?.let { LrcLib.parseLrc(it).withBackgroundVocals() }
+                ?.takeIf { it.isNotEmpty() }
+            if (enhanced != null) {
+                return@runCatching CachedLyrics(enhanced, source, timestamp, edited)
+            }
             val linesArray = json.getJSONArray("lines")
             val lines = mutableListOf<LyricLine>()
             for (i in 0 until linesArray.length()) {
@@ -72,8 +85,8 @@ object LocalLyricsStore {
                     )
                 )
             }
-            if (lines.isNotEmpty() || json.optBoolean("edited", false)) {
-                CachedLyrics(lines, source, timestamp, json.optBoolean("edited", false))
+            if (lines.isNotEmpty() || edited) {
+                CachedLyrics(lines, source, timestamp, edited, complete = edited || json.has("v"))
             } else {
                 null
             }
@@ -117,6 +130,8 @@ object LocalLyricsStore {
             json.put("timestamp", timestamp)
             json.put("source", source?.name)
             if (edited) json.put("edited", true)
+            json.put("v", 2)
+            lines.toEnhancedLrc().takeIf { it.isNotEmpty() }?.let { json.put("lrc", it) }
             val linesArray = JSONArray()
             lines.forEach { line ->
                 val obj = JSONObject()

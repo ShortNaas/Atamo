@@ -103,10 +103,11 @@ fun TagEditorDialog(
                     }
                 }
                 ArtworkRow(
+                    // The library's cover as a last resort, so Remove is offered whenever a cover shows.
                     shown = when {
                         artChange?.remove == true -> null
                         artChange?.bytes != null -> artChange?.bytes
-                        else -> currentArt
+                        else -> currentArt ?: song.thumbnailUrl
                     },
                     onChange = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     onRemove = { artChange = ArtworkChange(null, null, remove = true) },
@@ -161,7 +162,7 @@ private fun TagField(
 }
 
 @Composable
-private fun ArtworkRow(shown: ByteArray?, onChange: () -> Unit, onRemove: () -> Unit) {
+private fun ArtworkRow(shown: Any?, onChange: () -> Unit, onRemove: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         val shape = RoundedCornerShape(8.dp)
         AsyncImage(

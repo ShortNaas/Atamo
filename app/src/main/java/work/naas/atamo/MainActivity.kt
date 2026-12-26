@@ -999,13 +999,48 @@ private fun AtamoApp(
         }
     }
 
+    val mediaPermission = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> arrayOf(Manifest.permission.READ_MEDIA_AUDIO)
+        // Write too, below 29: deleting, moving and retagging files go through the plain file API there.
+        Build.VERSION.SDK_INT <= Build.VERSION_CODES.P -> arrayOf(
+            Manifest.permission.READ_EXTERNAL_STORAGE,
+            Manifest.permission.WRITE_EXTERNAL_STORAGE,
+        )
+        else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+    }
+    // Set by a Retry tap: if Android answers "denied" without showing a dialog
+    // (denied twice = "don't ask again"), App info is the only place left to grant it.
+    var permissionAskFromRetry by remember { mutableStateOf(false) }
     val mediaPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {
+        val fromRetry = permissionAskFromRetry
+        permissionAskFromRetry = false
+        val activity = context as? android.app.Activity
         if (LocalMediaRepository.hasStoragePermission(context)) {
             viewModel.reloadAfterPermission()
+        } else if (fromRetry && activity != null &&
+            mediaPermission.none { androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, it) }
+        ) {
+            runCatching {
+                context.startActivity(
+                    Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                )
+            }
+            Toast.makeText(context, context.getString(R.string.storage_required_read), Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(context, context.getString(R.string.storage_required_read), Toast.LENGTH_SHORT).show()
+        }
+    }
+    // Retry on an empty Home/Library: without the permission a reload can only fail again.
+    val retryOrAskPermission: (() -> Unit) -> () -> Unit = { reload ->
+        {
+            if (LocalMediaRepository.hasStoragePermission(context)) {
+                reload()
+            } else {
+                permissionAskFromRetry = true
+                mediaPermissionLauncher.launch(mediaPermission)
+            }
         }
     }
     var pendingExportPlaylist by remember { mutableStateOf<work.naas.atamo.data.playlists.LocalPlaylist?>(null) }
@@ -1072,15 +1107,6 @@ private fun AtamoApp(
                 )
             }
         }
-    }
-    val mediaPermission = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> arrayOf(Manifest.permission.READ_MEDIA_AUDIO)
-        // Write too, below 29: deleting, moving and retagging files go through the plain file API there.
-        Build.VERSION.SDK_INT <= Build.VERSION_CODES.P -> arrayOf(
-            Manifest.permission.READ_EXTERNAL_STORAGE,
-            Manifest.permission.WRITE_EXTERNAL_STORAGE,
-        )
-        else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
     }
     // Asked as the app opens, not when a page first needs it: Home, Library and
     // Search are all empty without it.
@@ -1744,7 +1770,7 @@ private fun AtamoApp(
                                 }
                             },
                             onItemLongPress = onShelfLongPress,
-                            onRetry = viewModel::loadHome,
+                            onRetry = retryOrAskPermission(viewModel::loadHome),
                             refreshing = MainViewModel.Feed.HOME in refreshing,
                             onRefresh = { viewModel.refresh(MainViewModel.Feed.HOME) },
                             pullState = homePull,
@@ -1880,7 +1906,7 @@ private fun AtamoApp(
                                     },
                                 )
                             },
-                            onRetry = viewModel::loadLibrary,
+                            onRetry = retryOrAskPermission(viewModel::loadLibrary),
                             refreshing = MainViewModel.Feed.LIBRARY in refreshing,
                             onRefresh = { viewModel.refresh(MainViewModel.Feed.LIBRARY) },
                             pullState = libraryPull,
@@ -2951,6 +2977,8 @@ private fun AtamoApp(
                         )
                         val message = when (result) {
                             work.naas.atamo.data.LocalFileManager.TagEditResult.OK -> {
+                                // Covers are cached by URI, which a new or removed cover does not change.
+                                if (art != null) coil3.SingletonImageLoader.get(context).memoryCache?.clear()
                                 viewModel.afterFileChange()
                                 context.getString(R.string.tags_updated)
                             }
